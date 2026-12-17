@@ -47,6 +47,12 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - Animations : barres qui poussent, totaux qui défilent, semaine qui glisse, interventions en cascade, la nouvelle s'allume,
   glisser du doigt (semaine / jour), formulaires en feuille qui monte du bas (toucher le fond ou tirer vers le bas = Annuler). Coupées si le téléphone demande moins d'animations.
 
+## Compteur de testeurs (Supabase, projet « Bases pannes Valtra » : le forfait gratuit est limité à 2 projets)
+- Tout est dans le schéma `quart_d_heure` (non exposé) : table `presences` (une ligne par téléphone et par jour), vue `suivi` (les chiffres en une ligne).
+  Pour les chiffres : `select * from quart_d_heure.suivi;` (éditeur SQL de Supabase, ou Claude).
+- L'appli n'appelle que deux fonctions : `qdh_passage` et `qdh_oublier`. **Ne jamais y ajouter nom, client, heures ni quoi que ce soit d'autre** sans changer le texte montré à l'utilisateur.
+- Choix dans `quart-d-heure-compteur` (`ok`, `id`, `jour`, `oublier`), pas dans la sauvegarde. Rien n'est envoyé avant un choix, ni hors de thirakor.github.io.
+
 ## Tests
 ```
 cd tests && npm ci && npx playwright test

@@ -210,6 +210,65 @@ test("profil de nuit : horaires acceptés avec une pause de nuit, absence de la 
   await expect(page.locator("#tasks .task.abs")).toContainText("7h30");
 });
 
+// le compteur, avec une fausse base : on note ce que l'appli enverrait
+async function compteur(page) {
+  const envois = [];
+  await page.route("https://ixlsnjaikxcsajahvmvp.supabase.co/**", r => {
+    if (r.request().method() === "OPTIONS") return r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+    envois.push([r.request().url().split("/").pop(), r.request().postDataJSON()]);
+    return r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
+  });
+  await page.evaluate(() => { cptActif = () => true; });
+  return envois;
+}
+
+test("compteur : rien avant l'accord, puis un seul passage par jour, sans nom ni heures", async ({ page }) => {
+  await ouvrir(page);
+  const envois = await compteur(page);
+  await saisirIntervention(page, { client: "Client secret" });
+  await page.evaluate(() => cptPasse());
+  expect(envois).toEqual([]);
+  await page.click("#cptOui");
+  await expect(page.locator("#cptRemind")).toBeHidden();
+  await expect.poll(() => envois.length).toBe(1);
+  await page.waitForFunction(() => cptGet().jour);
+  await page.evaluate(() => cptPasse());
+  expect(envois).toHaveLength(1);
+  expect(envois[0][0]).toBe("qdh_passage");
+  expect(Object.keys(envois[0][1]).sort()).toEqual(["p_id", "p_tel", "p_version"]);
+  expect(envois[0][1].p_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  expect(["iPhone", "Android", "Autre"]).toContain(envois[0][1].p_tel);
+  // changer d'avis dans le profil : le numéro est effacé de la base et du téléphone
+  await page.click("#dkProfil");
+  await page.selectOption("#pCompte", "0");
+  await page.click("#pSave");
+  await expect.poll(() => envois.length).toBe(2);
+  expect(envois[1]).toEqual(["qdh_oublier", { p_id: envois[0][1].p_id }]);
+  await expect.poll(() => page.evaluate(() => cptGet())).toEqual({ ok: false });
+});
+
+test("compteur : refusé, rien n'est envoyé et on ne redemande pas", async ({ page }) => {
+  await ouvrir(page);
+  const envois = await compteur(page);
+  await page.click("#cptNon");
+  await page.evaluate(() => cptPasse());
+  expect(envois).toEqual([]);
+  await page.reload();
+  await expect(page.locator("#cptRemind")).toBeHidden();
+});
+
+test("compteur : 1re ouverture, « Non » dans le profil est respecté", async ({ page }) => {
+  await ouvrir(page, null);
+  const envois = await compteur(page);
+  await page.fill("#pPrenom", "Jean");
+  await page.fill("#pNom", "Dupont");
+  await page.selectOption("#pCompte", "0");
+  await page.click("#pSave");
+  await page.evaluate(() => cptPasse());
+  expect(envois).toEqual([]);
+  await expect(page.locator("#cptRemind")).toBeHidden();
+});
+
 test("mise à jour : proposée seulement quand une autre version est en ligne", async ({ page }) => {
   await ouvrir(page);
   await page.waitForTimeout(300);
@@ -400,7 +459,7 @@ test("installation : tous les fichiers gardés hors ligne existent, et la page n
   const page = fs.readFileSync(path.join(RACINE, "index.html"), "utf8");
   for (const m of page.matchAll(/<script src="([^"]+)"/g)) expect(fs.existsSync(path.join(RACINE, m[1])), m[1]).toBe(true);
   for (const m of page.matchAll(/url\((fonts\/[^)]+)\)/g)) expect(fs.existsSync(path.join(RACINE, m[1])), m[1]).toBe(true);
-  expect(page).toContain("connect-src 'self'");
+  expect(page).toContain("connect-src 'self' blob: data: https://ixlsnjaikxcsajahvmvp.supabase.co;");
   expect(fs.existsSync(path.join(RACINE, "installer.html"))).toBe(true);
 });
 
