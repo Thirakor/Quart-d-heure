@@ -34,7 +34,8 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
   Le « dont heures sup » d'une intervention est facultatif (repère, non recopié par « Recopier la veille ») ; s'il dépasse le calcul, c'est lui qui compte.
 - Nuit : une fin « avant » le début passe minuit (`plage`, `finM`), 14 h au maximum (au-delà = erreur de saisie). La nuit compte entièrement sur le jour
   où elle commence ; chevauchement avec la veille / le lendemain refusé (`voisin`). La pause peut tomber après minuit (`midiPlage`).
-- Avis des testeurs : bouton sous la semaine, texte envoyé par le menu de partage (aucune adresse dans le code, aucune heure jointe). `VERSION` à changer avec `CACHE`.
+- Avis des testeurs : bouton sous la semaine, texte envoyé par le menu de partage (aucune adresse dans le code, aucune heure jointe). `VERSION` à changer avec `CACHE` **à chaque mise en ligne** :
+  l'appli compare sa `VERSION` à celle du site et propose « Mettre à jour ».
 - Absence : motif + Journée / Matin / Après-midi / Heures ; horaires tirés de la journée type et de la pause midi du profil. Non comptée dans le total.
 - Une intervention qui chevauche une autre est découpée autour d'elle. Jours fériés calculés (non imprimés sauf « J'ai travaillé ce jour »).
 - Une référence déjà saisie remet son client et sa description ; les clients déjà saisis sont proposés.
