@@ -210,6 +210,15 @@ test("profil de nuit : horaires acceptés avec une pause de nuit, absence de la 
   await expect(page.locator("#tasks .task.abs")).toContainText("7h30");
 });
 
+test("mise à jour : proposée seulement quand une autre version est en ligne", async ({ page }) => {
+  await ouvrir(page);
+  await page.waitForTimeout(300);
+  await expect(page.locator("#majRemind")).toBeHidden();
+  await page.route("**/index.html", r => r.fulfill({ body: 'const VERSION="autre";', contentType: "text/html" }));
+  await page.evaluate(() => { majT = -1e9; return majCheck(); });
+  await expect(page.locator("#majRemind")).toBeVisible();
+});
+
 test("avis : le texte est prêt à partager, sans les heures, et rien ne part sans choix", async ({ page }) => {
   await page.addInitScript(() => { navigator.share = async d => { window._partage = d; }; });
   await ouvrir(page);

@@ -296,6 +296,10 @@ body.sheet-open .dock{transform:translateY(130%)}
 <!-- HEURES -->
 <section id="vHeures">
   <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="bk glass" id="majRemind" hidden>
+      <p><b>Nouvelle version disponible</b><span> Tes heures restent en place.</span></p>
+      <div class="btns"><button class="btn pri small" id="majNow" type="button">Mettre à jour</button></div>
+    </div>
     <div class="bk glass" id="instRemind" hidden>
       <p><b>Installe l'appli sur ton téléphone</b><span id="instTxt"></span></p>
       <div class="btns"><button class="btn ghost small" id="instLater" type="button">Plus tard</button><button class="btn pri small" id="instNow" type="button" hidden>Installer</button></div>
@@ -316,6 +320,7 @@ body.sheet-open .dock{transform:translateY(130%)}
       <div class="goalt"><span id="goalL"></span><span id="goalR"></span></div>
       <div class="days" id="days"></div>
     </div>
+    <button class="btn ghost small" id="avOpen" type="button" style="align-self:center" hidden>💬 Donner mon avis</button>
 
     <div class="card glass" id="dayCard">
       <div class="dhead"><h2 id="dTitle">Jour</h2><span id="dCount"></span></div>
@@ -393,7 +398,6 @@ body.sheet-open .dock{transform:translateY(130%)}
   <div class="btns"><button class="btn ghost" id="avCancel" type="button">Annuler</button><button class="btn pri grow ic i-share" id="avSend" type="button">Envoyer</button></div>
 </div>
 
-<button class="btn ghost small" id="avOpen" type="button" style="display:block;margin:18px auto 0" hidden>💬 Donner mon avis</button>
 <p class="status" id="syncInfo">Chargement…</p>
 </main>
 <div class="toast" id="toast" hidden></div>
@@ -875,7 +879,7 @@ $("sCancel").onclick=()=>{$("sendForm").hidden=true};
 $("sSend").onclick=()=>{$("sendForm").hidden=true;shareWeek()};
 
 /* ---------- avis des testeurs ---------- */
-const VERSION="bêta 3";
+const VERSION="bêta 4";
 $("avOpen").onclick=()=>{closeSheets(true);$("avErr").hidden=true;$("avisForm").hidden=false};
 $("avCancel").onclick=()=>{$("avisForm").hidden=true};
 $("avNote").querySelectorAll("button").forEach(b=>b.onclick=()=>$("avNote").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)));
@@ -1047,12 +1051,21 @@ Object.entries(SHEETS).forEach(([id,c])=>{const f=$(id),g=document.createElement
 document.addEventListener("click",e=>{if(e.target.closest(".btn.pri"))navigator.vibrate?.(8)});
 })();
 
+/* ---------- nouvelle version : vérifiée à l'ouverture et quand on revient sur l'appli (au plus une fois par minute) ---------- */
+let majT=-1e9;
+async function majCheck(){if(document.hidden||performance.now()-majT<60000)return;majT=performance.now();
+  try{const r=await fetch("index.html",{cache:"no-cache"});if(!r.ok)return;const v=/const VERSION="([^"]+)"/.exec(await r.text());
+    if(v)$("majRemind").hidden=v[1]===VERSION}catch(e){}} // sans réseau : on réessaiera
+$("majNow").onclick=()=>location.reload();
+document.addEventListener("visibilitychange",majCheck);
+
 /* ---------- démarrage ---------- */
 lsLoad();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-$("syncInfo").textContent="Données enregistrées sur ce téléphone uniquement.";
+$("syncInfo").textContent="Données enregistrées sur ce téléphone uniquement. Version "+VERSION+".";
 loadDayExtras();
 if(!docs.get("profil"))setView("P");else render();
+majCheck();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body></html>

@@ -1,11 +1,11 @@
 /* Service worker : l'appli s'ouvre même sans réseau, et prend la nouvelle version dès qu'il y en a une.
    Réseau faible : on n'attend pas le réseau plus de 3 secondes, la copie gardée s'ouvre. */
-const CACHE = "qdh-v3";
+const CACHE = "qdh-v4";
 const SHELL = ["./", "index.html", "fonts/manrope-latin-400-normal.woff2", "fonts/manrope-latin-500-normal.woff2", "fonts/manrope-latin-600-normal.woff2", "fonts/manrope-latin-700-normal.woff2", "fonts/manrope-latin-800-normal.woff2", "fonts/jetbrains-mono-latin-500-normal.woff2", "fonts/jetbrains-mono-latin-700-normal.woff2", "lib/jspdf-2.5.1.umd.min.js", "manifest.json", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 const ATTENTE = 3000; // ms
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("qdh-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -21,7 +21,8 @@ self.addEventListener("fetch", e => {
     return;
   }
   // fichiers de l'appli : d'abord le réseau (pour avoir les mises à jour), sinon la copie gardée
-  const net = fetch(req).then(r => {
+  // « no-cache » : on demande toujours au site si le fichier a changé (sinon le téléphone ressort sa copie pendant 10 minutes)
+  const net = fetch(req, { cache: "no-cache" }).then(r => {
     if (r.ok) { const c = r.clone(); caches.open(CACHE).then(ca => ca.put(req, c)); }
     return r;
   });
