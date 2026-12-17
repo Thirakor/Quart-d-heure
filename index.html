@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://ixlsnjaikxcsajahvmvp.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Quart d'heure</title>
 <meta name="theme-color" content="#eef2f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#070b16" media="(prefers-color-scheme: dark)">
@@ -274,7 +274,8 @@ body.sheet-open .dock{transform:translateY(130%)}
       <label>Heures prévues par semaine<select id="pHebdo"></select></label>
       <p class="hint">Au-delà, tes heures sup de la semaine se calculent toutes seules.</p>
       <div><label style="margin-bottom:6px">Jours travaillés</label><div class="chips" id="pJours"></div></div>
-      <div class="note">🔒 Tout reste sur ton téléphone. Pas de compte, rien n'est envoyé.</div>
+      <div class="toggle"><div>Compter mon téléphone parmi les testeurs<small>Envoie un numéro tiré au hasard, le jour, « iPhone » ou « Android » et la version. Jamais ton nom, tes clients ni tes heures. Effacé après 6 mois, ou dès que tu choisis « Non ».</small></div><select id="pCompte" aria-label="Compter mon téléphone parmi les testeurs" style="min-width:88px;flex:none"><option value="1">Oui</option><option value="0">Non</option></select></div>
+      <div class="note">🔒 Ton nom, tes clients et tes heures restent sur ton téléphone. Pas de compte.</div>
       <p class="err" id="pErr" hidden></p>
       <button class="btn pri" id="pSave" type="button">Enregistrer</button>
     </div>
@@ -299,6 +300,10 @@ body.sheet-open .dock{transform:translateY(130%)}
     <div class="bk glass" id="majRemind" hidden>
       <p><b>Nouvelle version disponible</b><span> Tes heures restent en place.</span></p>
       <div class="btns"><button class="btn pri small" id="majNow" type="button">Mettre à jour</button></div>
+    </div>
+    <div class="bk glass" id="cptRemind" hidden>
+      <p><b>On te compte parmi les testeurs ?</b><span> Ça aide à savoir combien de personnes utilisent l'appli. Elle enverrait un numéro tiré au hasard, le jour, « iPhone » ou « Android » et la version. Jamais ton nom, tes clients ni tes heures. Tu peux changer d'avis dans Profil.</span></p>
+      <div class="btns"><button class="btn ghost small" id="cptNon" type="button">Non merci</button><button class="btn pri small" id="cptOui" type="button">D'accord</button></div>
     </div>
     <div class="bk glass" id="instRemind" hidden>
       <p><b>Installe l'appli sur ton téléphone</b><span id="instTxt"></span></p>
@@ -502,7 +507,8 @@ function fillProfil(){const p=profil(),first=!docs.get("profil");
   $("pPrenom").value=p.prenom;$("pNom").value=p.nom;$("pEnt").value=p.entreprise||"";$("pMat").value=p.matricule||"";
   setT("pJourS",p.journee.start);setT("pJourE",p.journee.end);setT("pMidiS",p.midi.start);setT("pMidiE",p.midi.end);
   const hb=String(p.hebdo);if(![...$("pHebdo").options].some(o=>o.value===hb))$("pHebdo").insertAdjacentHTML("beforeend",`<option value="${+hb}">${fmtH(+hb)}</option>`);$("pHebdo").value=hb;
-  $("pJours").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",p.jours.includes(+b.dataset.j)));$("pErr").hidden=true}
+  $("pJours").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",p.jours.includes(+b.dataset.j)));$("pErr").hidden=true;
+  const c=cptGet().ok;$("pCompte").value=c===true||c===undefined&&first?"1":"0"}
 $("pSave").onclick=()=>{const err=t=>{$("pErr").textContent=t;$("pErr").hidden=false};
   const p={prenom:$("pPrenom").value.trim(),nom:$("pNom").value.trim(),entreprise:$("pEnt").value.trim(),matricule:$("pMat").value.trim(),
     journee:{start:$("pJourS").value,end:$("pJourE").value},midi:{start:$("pMidiS").value,end:$("pMidiE").value},hebdo:+$("pHebdo").value||0,
@@ -511,7 +517,8 @@ $("pSave").onclick=()=>{const err=t=>{$("pErr").textContent=t;$("pErr").hidden=f
   if(horaireErr(p.journee.start,p.journee.end))return err("Vérifie tes horaires de journée (de nuit, c'est possible : 14 h au maximum).");
   if(horaireErr(p.midi.start,p.midi.end)||passeMinuit(p.midi)&&finM(p.midi.start,p.midi.end)-toMin(p.midi.start)>240)return err("La fin de la pause doit être après le début.");
   if(passeMinuit(p.journee)&&!midiOverlap(p.journee,p.midi))return err("Tu travailles de nuit : règle aussi ta pause pendant ces horaires (ex. 01:00 → 01:30).");
-  const first=!docs.get("profil");put("profil",p);toast(first?"C'est parti ! Profil enregistré":"Profil enregistré");setView("H")};
+  const first=!docs.get("profil");put("profil",p);
+  if(first||$("pCompte").value!==(cptGet().ok?"1":"0"))cptChoix($("pCompte").value==="1");toast(first?"C'est parti ! Profil enregistré":"Profil enregistré");setView("H")};
 $("btnProfil").onclick=()=>goProfil();
 function goProfil(){if(view==="P"){if(!docs.get("profil")){$("pErr").textContent="Enregistre d'abord ton profil.";$("pErr").hidden=false;return}setView("H")}else{closeSheets();setView("P")}}
 $("btnHome").onclick=()=>{if(!docs.get("profil"))return;if(view!=="H")setView("H");else window.scrollTo({top:0,behavior:"smooth"})};
@@ -879,7 +886,7 @@ $("sCancel").onclick=()=>{$("sendForm").hidden=true};
 $("sSend").onclick=()=>{$("sendForm").hidden=true;shareWeek()};
 
 /* ---------- avis des testeurs ---------- */
-const VERSION="bêta 4";
+const VERSION="bêta 5";
 $("avOpen").onclick=()=>{closeSheets(true);$("avErr").hidden=true;$("avisForm").hidden=false};
 $("avCancel").onclick=()=>{$("avisForm").hidden=true};
 $("avNote").querySelectorAll("button").forEach(b=>b.onclick=()=>$("avNote").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)));
@@ -1051,6 +1058,28 @@ Object.entries(SHEETS).forEach(([id,c])=>{const f=$(id),g=document.createElement
 document.addEventListener("click",e=>{if(e.target.closest(".btn.pri"))navigator.vibrate?.(8)});
 })();
 
+/* ---------- compteur de testeurs : un passage par jour, seulement si la personne est d'accord ----------
+   Envoyé : un numéro tiré au hasard, iPhone/Android, la version (le jour est noté par la base). Rien d'autre. Lecture impossible depuis l'appli.
+   La clé est « publishable » : publique par conception, elle ne permet que d'ajouter un passage ou d'effacer le sien. */
+const CPT_URL="https://ixlsnjaikxcsajahvmvp.supabase.co/rest/v1/rpc/",CPT_CLE="sb_publishable_-14M7TpagrIvq3vhzEtSHQ_rFx99DLW",LSC="quart-d-heure-compteur";
+function cptGet(){try{return JSON.parse(localStorage.getItem(LSC)||"{}")||{}}catch(e){return {}}}
+function cptSet(o){try{localStorage.setItem(LSC,JSON.stringify(o));return true}catch(e){return false}}
+function cptActif(){return location.hostname==="thirakor.github.io"} // ni les tests ni les essais ne sont comptés
+const cptAppel=(f,corps)=>fetch(CPT_URL+f,{method:"POST",headers:{apikey:CPT_CLE,"content-type":"application/json"},body:JSON.stringify(corps),credentials:"omit",referrerPolicy:"no-referrer"}).then(r=>r.ok);
+function cptUuid(){const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");return h.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,"$1-$2-$3-$4-$5")}
+let cptEnCours=false;
+async function cptPasse(){if(cptEnCours||!cptActif())return;const c=cptGet(),j=iso(new Date());cptEnCours=true;
+  try{if(c.oublier){if(await cptAppel("qdh_oublier",{p_id:c.oublier})){const n=cptGet();delete n.oublier;cptSet(n)}}
+    if(c.ok===true&&c.id&&c.jour!==j&&docs.get("profil")&&await cptAppel("qdh_passage",{p_id:c.id,p_tel:IOS?"iPhone":/Android/.test(navigator.userAgent)?"Android":"Autre",p_version:VERSION})){
+      const n=cptGet();if(n.ok===true&&n.id===c.id)cptSet({...n,jour:j});else cptSet({...n,oublier:c.id})}} // refusé pendant l'envoi : à effacer
+  catch(e){}finally{cptEnCours=false}} // sans réseau : on réessaiera à la prochaine ouverture
+function cptChoix(ok){const c=cptGet(),n={ok};if(c.oublier)n.oublier=c.oublier;
+  if(ok)n.id=c.id||cptUuid(),c.jour&&(n.jour=c.jour);else if(c.id)n.oublier=c.id; // refus : le numéro est oublié ici et effacé de la base
+  cptSet(n);cptCheck();cptPasse()}
+function cptCheck(){$("cptRemind").hidden=!(docs.get("profil")&&cptGet().ok===undefined)}
+$("cptOui").onclick=()=>{cptChoix(true);toast("Merci !")};$("cptNon").onclick=()=>{cptChoix(false);toast("C'est noté, rien ne sera envoyé")};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)cptPasse()});
+
 /* ---------- nouvelle version : vérifiée à l'ouverture et quand on revient sur l'appli (au plus une fois par minute) ---------- */
 let majT=-1e9;
 async function majCheck(){if(document.hidden||performance.now()-majT<60000)return;majT=performance.now();
@@ -1062,10 +1091,10 @@ document.addEventListener("visibilitychange",majCheck);
 /* ---------- démarrage ---------- */
 lsLoad();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-$("syncInfo").textContent="Données enregistrées sur ce téléphone uniquement. Version "+VERSION+".";
+$("syncInfo").textContent="Tes heures sont enregistrées sur ce téléphone uniquement. Version "+VERSION+".";
 loadDayExtras();
 if(!docs.get("profil"))setView("P");else render();
-majCheck();
+majCheck();cptCheck();cptPasse();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body></html>
