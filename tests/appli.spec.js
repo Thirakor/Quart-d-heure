@@ -138,6 +138,95 @@ test("heures sup : dans l'intervention, sur la feuille, pas recopiées avec la v
   expect((await stock(page))["j_2026-03-11"].tasks[0].hs).toBeUndefined();
 });
 
+test("heures sup de la semaine : calculées toutes seules, même chiffre à l'écran et sur la feuille", async ({ page }) => {
+  const j = hs => ({ tasks: [{ id: "a", start: "08:00", end: "19:00", client: "A", ...(hs ? { hs } : {}) }] }); // 10h par jour
+  await ouvrir(page, { profil: PROFIL, "j_2026-03-09": j(60), "j_2026-03-10": j(60), "j_2026-03-11": j(60), "j_2026-03-12": j(60) });
+  await expect(page.locator("#goalR")).toHaveText("+5h00 sup");
+  let textes = await textesFeuille(page);
+  expect(textes).toContain("+5h00");
+  expect(textes).toContain("dont 5h00 sup au-delà des 35h00 prévues (4h00 repérées sur les interventions)");
+  // sans objectif : seules les heures sup indiquées à la main comptent
+  await page.evaluate(() => { docs.set("profil", { ...docs.get("profil"), hebdo: 0 }); render(); });
+  textes = await textesFeuille(page);
+  expect(textes).toContain("+4h00");
+  expect(textes).toContain("dont 4h00 sup indiquées sur les interventions");
+});
+
+test("nuit : 21h → 5h compte 8h sur le jour du début, pause de nuit déduite, imprimée", async ({ page }) => {
+  const erreurs = await ouvrir(page);
+  await saisirIntervention(page, { de: "21:00", a: "05:00", client: "Astreinte" });
+  await expect(page.locator("#dTotal")).toHaveText("8h00");
+  await expect(page.locator("#tasks .task.midi")).toHaveCount(0); // pas de pause de midi sur une nuit
+  await page.click("#addMidi");
+  await page.selectOption("#mStart", "01:00");
+  await page.selectOption("#mEnd", "01:30");
+  await page.click("#mSave");
+  await expect(page.locator("#dTotal")).toHaveText("7h30");
+  await expect(page.locator("#dayTl .tl-blk:not(.midi)")).toHaveCount(2); // la nuit, coupée par la pause
+  const textes = await textesFeuille(page);
+  expect(textes).toContain("21:00-05:00");
+  expect(textes).toContain("7h30");
+  expect(erreurs).toEqual([]);
+});
+
+test("nuit : pas d'heures comptées deux fois avec le lendemain ou la veille", async ({ page }) => {
+  await ouvrir(page);
+  await saisirIntervention(page, { de: "21:00", a: "05:00", client: "Nuit" });
+  await page.click("#days .day >> nth=2"); // mercredi
+  await page.click("#addTask");
+  await page.selectOption("#tStart", "04:00");
+  await page.selectOption("#tEnd", "08:00");
+  await page.click("#tSave");
+  await expect(page.locator("#tErr")).toContainText("déjà prises par Nuit");
+  await page.selectOption("#tStart", "05:00");
+  await page.click("#tSave");
+  await expect(page.locator("#dTotal")).toHaveText("3h00");
+});
+
+test("horaires : 23h → minuit accepté, une erreur de saisie (14h → 8h) est refusée", async ({ page }) => {
+  await ouvrir(page);
+  await saisirIntervention(page, { de: "23:00", a: "00:00" });
+  await expect(page.locator("#dTotal")).toHaveText("1h00");
+  await page.click("#addTask");
+  await page.selectOption("#tStart", "14:00");
+  await page.selectOption("#tEnd", "08:00");
+  await page.click("#tSave");
+  await expect(page.locator("#tErr")).toContainText("18h00");
+});
+
+test("profil de nuit : horaires acceptés avec une pause de nuit, absence de la journée bien comptée", async ({ page }) => {
+  await ouvrir(page);
+  await page.click("#dkProfil");
+  await page.selectOption("#pJourS", "21:00");
+  await page.selectOption("#pJourE", "05:00");
+  await page.click("#pSave");
+  await expect(page.locator("#pErr")).toContainText("pause");
+  await page.selectOption("#pMidiS", "01:00");
+  await page.selectOption("#pMidiE", "01:30");
+  await page.click("#pSave");
+  await page.click("#addAbs");
+  await page.click("#absSug >> text=Congé");
+  await page.click("#dSave");
+  await expect(page.locator("#tasks .task.abs")).toContainText("7h30");
+});
+
+test("avis : le texte est prêt à partager, sans les heures, et rien ne part sans choix", async ({ page }) => {
+  await page.addInitScript(() => { navigator.share = async d => { window._partage = d; }; });
+  await ouvrir(page);
+  await saisirIntervention(page, { client: "Client secret" });
+  await page.click("#avOpen");
+  await page.click("#avSend");
+  await expect(page.locator("#avErr")).toBeVisible();
+  await page.click("#avNote >> text=Bof");
+  await page.fill("#avTxt", "Il manque un total par mois");
+  await page.fill("#avMetier", "Plombier");
+  await page.click("#avSend");
+  await expect(page.locator("#avisForm")).toBeHidden();
+  const t = await page.evaluate(() => window._partage.text);
+  expect(t).toContain("Bof"); expect(t).toContain("Il manque un total par mois"); expect(t).toContain("Plombier");
+  expect(t).not.toContain("Client secret");
+});
+
 test("absence : congé du matin (horaires du profil), affiché et imprimé", async ({ page }) => {
   await ouvrir(page);
   await page.click("#addAbs");
@@ -186,7 +275,7 @@ test("absence : récup en heures choisies, non comptées, imprimée, et retirée
 test("semaine : objectif du profil, jours non travaillés, jours vides sans chiffre", async ({ page }) => {
   await ouvrir(page, { profil: { ...PROFIL, hebdo: 120 } });
   await saisirIntervention(page, { de: "08:00", a: "11:00" });
-  await expect(page.locator("#goalR")).toHaveText("+1h00 au-delà");
+  await expect(page.locator("#goalR")).toHaveText("+1h00 sup");
   await expect(page.locator("#days .day.off")).toHaveCount(2); // samedi, dimanche
   const v = await page.locator("#days em").allTextContents();
   expect(v.filter(x => x === "")).toHaveLength(6);
