@@ -241,6 +241,39 @@ test("aperçu : la barre du bas ouvre l'aperçu de la feuille", async ({ page })
   expect(erreurs).toEqual([]);
 });
 
+test("format de la feuille : on choisit récap, détail des jours ou les deux, et le choix est retenu", async ({ page }) => {
+  const erreurs = await ouvrir(page);
+  await saisirIntervention(page);
+  await saisirIntervention(page, { de: "10:00", a: "11:00" }); // même jour
+  await page.evaluate(() => { docs.set("j_2026-03-11", { tasks: [{ id: "b", start: "08:00", end: "09:00" }] }); });
+  const essai = () => page.evaluate(() => { const x = weekDoc(); return [x.name, x.doc.getNumberOfPages()]; });
+  expect(await essai()).toEqual(["Heures_S11_2026_Dupont.pdf", 3]);
+  // depuis « Envoyer » : la feuille qui monte propose les 3 formats
+  await page.click("#dkShare");
+  await expect(page.locator("#sendForm")).toBeVisible();
+  await expect(page.locator('#sFmt button[data-v="tout"]')).toHaveAttribute("aria-pressed", "true");
+  await page.click('#sFmt button[data-v="semaine"]');
+  await expect(page.locator("#sHint")).toContainText("Une seule page");
+  expect(await essai()).toEqual(["Heures_S11_2026_Dupont_recap.pdf", 1]);
+  await page.click("#sCancel");
+  await expect(page.locator("#sendForm")).toBeHidden();
+  // depuis l'aperçu : le choix est le même, et l'aperçu suit
+  await page.click("#dkView");
+  await expect(page.locator('#pvFmt button[data-v="semaine"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#wPreview canvas")).toHaveCount(1);
+  await page.click('#pvFmt button[data-v="jours"]');
+  await expect(page.locator("#wPreview canvas")).toHaveCount(2);
+  expect(await essai()).toEqual(["Heures_S11_2026_Dupont_detail.pdf", 2]);
+  const textes = await textesFeuille(page);
+  expect(textes).toContain("Page 1 / 2 · éditée le 10/03/2026");
+  expect(textes).not.toContain("Total semaine");
+  // retenu à la réouverture, et gardé quand on enregistre le profil
+  await page.reload();
+  await page.click("#dkProfil"); await page.click("#pSave");
+  expect((await stock(page)).profil.pdf).toBe("jours");
+  expect(erreurs).toEqual([]);
+});
+
 test("sécurité : des données piégées s'affichent comme du texte, sans exécuter de code", async ({ page }) => {
   const piege = '"><img src=x onerror="window.__pirate=1">';
   const erreurs = await ouvrir(page, { profil: { ...PROFIL, prenom: "J" + piege }, "j_2026-03-10": { tasks: [{ id: "t1" + piege, start: "08:00", end: "10:00", ref: "1" + piege, desc: piege, client: "EARL" + piege }], absence: "Congé" + piege } });

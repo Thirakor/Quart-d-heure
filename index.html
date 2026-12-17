@@ -164,6 +164,8 @@ button:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
 .chips button{font:700 12.5px var(--body);padding:7px 12px;border-radius:20px;background:var(--chip);color:var(--muted);border:0;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--chip);border-radius:16px;padding:4px}
+.seg.seg3{grid-template-columns:1fr 1.25fr 1.35fr}
+.fmt-hint{margin:-2px 2px 0;min-height:1.3em}
 .seg button{font:700 13.5px var(--body);border:0;background:none;color:var(--muted);border-radius:12px;padding:9px 0;cursor:pointer;white-space:nowrap}
 .seg button[aria-pressed="true"]{background:var(--field);color:var(--ink);box-shadow:0 2px 8px rgba(16,24,32,.12)}
 /* heures en grand dans la saisie */
@@ -325,6 +327,8 @@ body.sheet-open .dock{transform:translateY(130%)}
 
     <div class="card glass" id="pvCard" hidden>
       <div class="dhead"><h2>Aperçu de la feuille</h2><span id="pvInfo"></span></div>
+      <div class="seg seg3" id="pvFmt" role="group" aria-label="Format de la feuille"><button type="button" data-v="tout">Les deux</button><button type="button" data-v="semaine">Récap semaine</button><button type="button" data-v="jours">Détail des jours</button></div>
+      <p class="hint fmt-hint" id="pvHint"></p>
       <div id="wPreview" class="pdf-prev"></div>
       <button class="btn pri ic i-share" id="pvShare" type="button">Envoyer ou imprimer</button>
     </div>
@@ -342,6 +346,14 @@ body.sheet-open .dock{transform:translateY(130%)}
       <div class="toggle"><div>Dont heures sup<small>comprises dans le temps de l'intervention</small></div><select id="tHs" aria-label="Dont heures sup"></select></div>
       <p class="err" id="tErr" hidden></p>
       <div class="btns"><button class="btn ghost" id="tCancel" type="button">Annuler</button><button class="btn danger" id="tDel" type="button" hidden>Supprimer</button><button class="btn pri grow" id="tSave" type="button">Enregistrer</button></div>
+    </div>
+
+    <div class="sheet card" id="sendForm" hidden>
+      <h2>Envoyer la feuille</h2>
+      <p class="sub" id="sfWeek"></p>
+      <div class="seg seg3" id="sFmt" role="group" aria-label="Format de la feuille"><button type="button" data-v="tout">Les deux</button><button type="button" data-v="semaine">Récap semaine</button><button type="button" data-v="jours">Détail des jours</button></div>
+      <p class="hint fmt-hint" id="sHint"></p>
+      <div class="btns"><button class="btn ghost" id="sCancel" type="button">Annuler</button><button class="btn pri grow ic i-share" id="sSend" type="button">Envoyer</button></div>
     </div>
 
     <div class="sheet card" id="midiForm" hidden>
@@ -429,7 +441,7 @@ function put(id,data){docs.set(id,data);lsSave();render()}
 function del(id){docs.delete(id);lsSave();render()}
 
 /* ---------- profil ---------- */
-const DEF={journee:{start:"08:00",end:"17:00"},midi:{start:"12:00",end:"13:00"},hebdo:35*60,jours:[1,2,3,4,5]};
+const DEF={journee:{start:"08:00",end:"17:00"},midi:{start:"12:00",end:"13:00"},hebdo:35*60,jours:[1,2,3,4,5],pdf:"tout"};
 const profil=()=>({...DEF,prenom:"",nom:"",entreprise:"",matricule:"",...(docs.get("profil")||{})});
 const dayDoc=k=>docs.get("j_"+k)||{tasks:[]};
 // pause midi du jour : celle du jour si modifiée (null = retirée), sinon celle du profil
@@ -461,7 +473,7 @@ function fillProfil(){const p=profil(),first=!docs.get("profil");
 $("pSave").onclick=()=>{const err=t=>{$("pErr").textContent=t;$("pErr").hidden=false};
   const p={prenom:$("pPrenom").value.trim(),nom:$("pNom").value.trim(),entreprise:$("pEnt").value.trim(),matricule:$("pMat").value.trim(),
     journee:{start:$("pJourS").value,end:$("pJourE").value},midi:{start:$("pMidiS").value,end:$("pMidiE").value},hebdo:+$("pHebdo").value||0,
-    jours:[...$("pJours").querySelectorAll('button[aria-pressed="true"]')].map(b=>+b.dataset.j)};
+    jours:[...$("pJours").querySelectorAll('button[aria-pressed="true"]')].map(b=>+b.dataset.j),pdf:fmtOf()};
   if(!p.nom||!p.prenom)return err("Indique au moins ton prénom et ton nom.");
   if(!(toMin(p.journee.end)>toMin(p.journee.start)))return err("La fin de journée doit être après le début.");
   if(!(toMin(p.midi.end)>toMin(p.midi.start)))return err("La fin de la pause midi doit être après le début.");
@@ -661,7 +673,7 @@ $("copyPrev").onclick=()=>{const src=$("copyPrev").dataset.src;if(!src||(dayDoc(
   if(hasOwn(s,"midi"))dd.midi=structuredClone(s.midi);
   put("j_"+selDay,dd);const n=dd.tasks.length;toast(`${n} intervention${n>1?"s":""} recopiée${n>1?"s":""} : touche-les pour ajuster`)};
 
-function closeSheets(silent){["taskForm","midiForm","absForm"].forEach(i=>$(i).hidden=true);editTask=null;if(!silent&&view==="H")renderWeek()}
+function closeSheets(silent){["taskForm","midiForm","absForm","sendForm"].forEach(i=>$(i).hidden=true);editTask=null;if(!silent&&view==="H")renderWeek()}
 
 /* ---------- PDF ---------- */
 /*PDF-START*/
@@ -758,16 +770,19 @@ function dayPage(doc,k,dd,p){
   doc.roundedRect(rx,y,rw,26,2.4,2.4,"S");label(doc,"Remarques",rx+3,y+4.5);
 }
 function footers(doc,note,p){const n=doc.getNumberOfPages(),now=new Date();
-  for(let i=1;i<=n;i++){doc.setPage(i);signatures(doc,256);font(doc,6.8,false,[154,165,182]);doc.text(i===1?note:"Une case = un quart d'heure · pause midi déduite automatiquement",PX,284);doc.text(`Page ${i} / ${n} · éditée le ${dateFr(now)}`,PR,284,{align:"right"})}}
+  for(let i=1;i<=n;i++){doc.setPage(i);signatures(doc,256);font(doc,6.8,false,[154,165,182]);doc.text(i===1&&note?note:"Une case = un quart d'heure · pause midi déduite automatiquement",PX,284);doc.text(`Page ${i} / ${n} · éditée le ${dateFr(now)}`,PR,284,{align:"right"})}}
 const newPdf=()=>new window.jspdf.jsPDF({unit:"mm",format:"a4"});
 const weekKeys=()=>{const keys=[];for(let i=0;i<7;i++){const d=new Date(weekStart);d.setDate(d.getDate()+i);const k=iso(d),dd=dayDoc(k);if(((dd.tasks||[]).length||dd.absence)&&!ferieOff(k))keys.push(k)}return keys};
-function weekDoc(mk=newPdf,quiet){const p=profil(),keys=weekKeys();
+// format choisi par l'utilisateur : "tout" (récap + jours), "semaine" (récap seul) ou "jours" (détail des jours seul)
+const fmtOf=()=>["tout","semaine","jours"].includes(profil().pdf)?profil().pdf:"tout";
+function weekDoc(mk=newPdf,quiet,fmt=fmtOf()){const p=profil(),keys=weekKeys();
   if(!keys.length){if(!quiet)toast("Aucune heure saisie cette semaine");return null}
-  const doc=mk();weekPage(doc,keys,p);
-  keys.forEach(k=>{doc.addPage();dayPage(doc,k,dayDoc(k),p)});
-  footers(doc,"Pause midi déduite automatiquement · heures sup comprises dans le total · absences non comptées",p);
+  const doc=mk();let first=true;const next=()=>{if(!first)doc.addPage();first=false};
+  if(fmt!=="jours"){next();weekPage(doc,keys,p)}
+  if(fmt!=="semaine")keys.forEach(k=>{next();dayPage(doc,k,dayDoc(k),p)});
+  footers(doc,fmt==="jours"?null:"Pause midi déduite automatiquement · heures sup comprises dans le total · absences non comptées",p);
   const yr=new Date(weekStart.getFullYear(),weekStart.getMonth(),weekStart.getDate()+3).getFullYear();
-  return {doc,name:`Heures_S${weekNo(weekStart)}_${yr}${p.nom?"_"+p.nom.normalize("NFD").replace(/[^\w-]/g,""):""}.pdf`}}
+  return {doc,name:`Heures_S${weekNo(weekStart)}_${yr}${p.nom?"_"+p.nom.normalize("NFD").replace(/[^\w-]/g,""):""}${fmt==="semaine"?"_recap":fmt==="jours"?"_detail":""}.pdf`}}
 
 /* ---------- envoyer / imprimer / enregistrer depuis le téléphone ---------- */
 async function saveFile(filename,blob){
@@ -793,6 +808,17 @@ async function shareWeek(){if(!needLib())return;const r=weekDoc();if(!r)return;
   try{const res=await saveFile(r.name,r.doc.output("blob"));if(res==="saved")toast("PDF prêt : envoie-le, imprime-le ou enregistre-le")}
   catch(e){if(e?.code!=="cancelled")toast("Envoi annulé")}}
 $("pvShare").onclick=shareWeek;
+// choix du format : retenu dans le profil, le même dans l'aperçu et dans « Envoyer »
+function fmtHint(){const n=weekKeys().length,j=n+" jour"+(n>1?"s":""),f=fmtOf();
+  return !n?"Aucune heure saisie cette semaine.":f==="tout"?`Le récap de la semaine, puis une page par jour (${j}).`:f==="semaine"?"Une seule page : le récap de la semaine, avec les cases à signer.":`Une page par jour (${j}) avec la grille au quart d'heure.`}
+function syncFmt(){const f=fmtOf();["pvFmt","sFmt"].forEach(id=>$(id).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===f)));
+  const h=fmtHint();$("pvHint").textContent=h;$("sHint").textContent=h}
+function setFmt(v){const p=docs.get("profil");if(!p)return;docs.set("profil",{...p,pdf:v});lsSave();syncFmt();refreshPreview()}
+["pvFmt","sFmt"].forEach(id=>$(id).querySelectorAll("button").forEach(b=>b.onclick=()=>setFmt(b.dataset.v)));
+function openSend(){closeSheets(true);if(!weekKeys().length){toast("Aucune heure saisie cette semaine");return}
+  $("sfWeek").textContent=$("wTitle").textContent+" · "+$("wRange").textContent;syncFmt();$("sendForm").hidden=false}
+$("sCancel").onclick=()=>{$("sendForm").hidden=true};
+$("sSend").onclick=()=>{$("sendForm").hidden=true;shareWeek()};
 
 /* ---------- sauvegarde : un fichier .json, relisible par « Importer une sauvegarde » ---------- */
 async function exportBackup(){
@@ -808,7 +834,7 @@ const isHM=v=>isObj(v)&&isStr(v.start)&&isStr(v.end);
 function importOk(k,v){if(!isObj(v))return false;
   if(k.startsWith("j_"))return /^j_\d{4}-\d{2}-\d{2}$/.test(k)&&(v.tasks==null||Array.isArray(v.tasks)&&v.tasks.every(t=>isObj(t)&&isStr(t.id)&&isStr(t.start)&&isStr(t.end)&&isStr(t.client)&&isStr(t.ref)&&isStr(t.desc)&&isNum(t.traj)&&isNum(t.hs)))
     &&(v.midi==null||isHM(v.midi))&&isStr(v.absence)&&isStr(v.absDuree)&&isStr(v.absDe)&&isStr(v.absA);
-  if(k==="profil")return ["prenom","nom","entreprise","matricule"].every(f=>isStr(v[f]))&&(v.midi==null||isHM(v.midi))&&(v.journee==null||isHM(v.journee))&&isNum(v.hebdo)&&(v.jours==null||Array.isArray(v.jours)&&v.jours.every(n=>Number.isInteger(n)));
+  if(k==="profil")return ["prenom","nom","entreprise","matricule"].every(f=>isStr(v[f]))&&(v.midi==null||isHM(v.midi))&&(v.journee==null||isHM(v.journee))&&isNum(v.hebdo)&&(v.pdf==null||["tout","semaine","jours"].includes(v.pdf))&&(v.jours==null||Array.isArray(v.jours)&&v.jours.every(n=>Number.isInteger(n)));
   return false}
 $("accImport").onchange=async ev=>{const fl=ev.target.files[0];ev.target.value="";if(!fl)return;
   try{const o=JSON.parse(await fl.text()),all=o&&o.docs?o.docs:o;
@@ -839,7 +865,7 @@ function pagedCanvasDoc(box){box.innerHTML="";const w=Math.max(260,box.clientWid
     const ctx=cv.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);cur=canvasDoc(ctx,k);pages.push(cur)};
   page();return new Proxy({},{get:(o,m)=>m==="addPage"?page:m==="getNumberOfPages"?()=>pages.length:m==="setPage"?(i=>{cur=pages[i-1]}):(...a)=>cur[m]?cur[m](...a):undefined})}
 let pvOn=false;
-function refreshPreview(){if(!pvOn||view!=="H")return;const box=$("wPreview"),r=weekDoc(()=>pagedCanvasDoc(box),true);
+function refreshPreview(){if(!pvOn||view!=="H")return;syncFmt();const box=$("wPreview"),r=weekDoc(()=>pagedCanvasDoc(box),true);
   if(!r){box.innerHTML=`<p class="empty">Rien à afficher : aucune heure saisie cette semaine.</p>`;$("pvInfo").textContent="";$("pvShare").hidden=true;return}
   $("pvShare").hidden=false;const n=box.querySelectorAll("canvas").length;$("pvInfo").textContent=n+" page"+(n>1?"s":"")}
 let pvT=null;const schedulePv=()=>{clearTimeout(pvT);pvT=setTimeout(refreshPreview,120)};
@@ -850,7 +876,7 @@ function renderDock(){const has=!!docs.get("profil");$("dock").hidden=!has;docum
   $("dkWeek").classList.toggle("on",view==="H"&&!pvOn);$("dkView").classList.toggle("on",view==="H"&&pvOn);$("dkProfil").classList.toggle("on",view==="P")}
 $("dkWeek").onclick=()=>{closeSheets(true);if(view!=="H"){pvOn=false;$("pvCard").hidden=true;setView("H")}else{togglePreview(false);window.scrollTo({top:0,behavior:"smooth"})}};
 $("dkView").onclick=()=>{closeSheets(true);if(view!=="H"){setView("H");togglePreview(true)}else togglePreview()};
-$("dkShare").onclick=()=>shareWeek();
+$("dkShare").onclick=openSend;
 $("dkProfil").onclick=()=>{if(view!=="P")goProfil();else setView("H")};
 // la barre s'efface quand le clavier est ouvert
 document.addEventListener("focusin",e=>{if(e.target.matches("input:not([type=file]),textarea"))$("dock").classList.add("kb")});
@@ -921,7 +947,7 @@ function post(){
     if(!first&&!dir&&lastDay)replay($("dayCard"),selDay>lastDay?"in-r":"in-l")}
   lastWeek=wk;lastDay=selDay}
 // glisser le doigt : sur la semaine = semaine suivante/précédente ; sur la journée = jour suivant/précédent
-const noForm=()=>$("taskForm").hidden&&$("midiForm").hidden&&$("absForm").hidden;
+const noForm=()=>$("taskForm").hidden&&$("midiForm").hidden&&$("absForm").hidden&&$("sendForm").hidden;
 function swipe(el,next,prev){let x0=null,y0,t0;
   el.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});
   el.addEventListener("touchend",e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
@@ -931,7 +957,7 @@ const dayStep=s=>{const c=document.querySelector("#days .day.sel"),n=s>0?c?.next
 swipe($("dayCard"),()=>dayStep(1),()=>dayStep(-1));
 // formulaires en feuille qui monte du bas ; toucher le fond = Annuler
 const bg=document.createElement("div");bg.className="sheet-bg";document.body.appendChild(bg);
-const SHEETS={taskForm:"tCancel",midiForm:"mCancel",absForm:"aCancel"};
+const SHEETS={taskForm:"tCancel",midiForm:"mCancel",absForm:"aCancel",sendForm:"sCancel"};
 const sync=()=>{const open=Object.keys(SHEETS).find(id=>!$(id).hidden);document.body.classList.toggle("sheet-open",!!open);bg.dataset.f=open||""};
 new MutationObserver(sync).observe($("vHeures"),{attributes:true,subtree:true,attributeFilter:["hidden"]});
 bg.onclick=()=>{const f=bg.dataset.f;if(f)$(SHEETS[f]).click()};

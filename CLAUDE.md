@@ -36,6 +36,8 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - Une référence déjà saisie remet son client et sa description ; les clients déjà saisis sont proposés.
 - PDF (`/*PDF-START*/`) : page 1 récap de la semaine (continue sur une page « (suite) » si besoin), puis une page « détail du jour » par jour avec la grille au quart d'heure
   (7h → 19h au moins, élargie si besoin). Couleurs claires pour imprimer en noir et blanc. Police Helvetica (celle de jsPDF).
+  Format au choix de l'utilisateur (`profil.pdf` : "tout" | "semaine" | "jours", par défaut "tout"), dans l'aperçu et dans la feuille « Envoyer » ;
+  fichier `…_recap.pdf` ou `…_detail.pdf` quand on n'imprime qu'une partie.
   L'aperçu redessine le même PDF sur un canvas (`canvasDoc` : chaque fonction jsPDF utilisée doit y exister).
 - Animations : barres qui poussent, totaux qui défilent, semaine qui glisse, interventions en cascade, la nouvelle s'allume,
   glisser du doigt (semaine / jour), formulaires en feuille qui monte du bas (toucher le fond ou tirer vers le bas = Annuler). Coupées si le téléphone demande moins d'animations.
