@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Installer Quart d'heure</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+/* Fiche à imprimer (A4) ou à montrer à l'écran : comment installer l'appli sur l'écran d'accueil. */
+@font-face{font-family:"Manrope";font-weight:500;src:url(fonts/manrope-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-weight:700;src:url(fonts/manrope-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-weight:800;src:url(fonts/manrope-latin-800-normal.woff2) format("woff2")}
+:root{--ink:#0f1a2e;--mut:#5d6b82;--line:#e3e8f0;--red:#12b5a5;--slate:#3d7bff;--acc:linear-gradient(135deg,#12b5a5,#3d7bff)}
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f9;color:var(--ink);font:500 16px/1.5 "Manrope",system-ui,sans-serif}
+.page{max-width:800px;margin:0 auto;background:#fff;padding:28px 32px 24px;border-radius:0 0 24px 24px}
+h1,h2{font-family:"Manrope",sans-serif;font-weight:800;letter-spacing:-.5px;margin:0;line-height:1.15}
+h1{font-size:30px}h2{font-size:20px;margin-bottom:10px}
+.head{display:flex;align-items:center;gap:16px;padding-bottom:14px;border-bottom:3px solid;border-image:var(--acc) 1}
+.head img{width:64px;height:64px;border-radius:14px}
+.head p{margin:2px 0 0;color:var(--mut)}
+.url{margin:16px 0 6px;padding:12px 16px;border:2px solid var(--slate);border-radius:16px;font:800 21px/1.2 "Manrope",sans-serif;text-align:center;overflow-wrap:anywhere}
+.why{margin:0 0 18px;color:var(--mut);font-size:15px;text-align:center}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.col{border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+ol{list-style:none;margin:0;padding:0;counter-reset:e;display:flex;flex-direction:column;gap:12px}
+li{counter-increment:e;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+li::before{content:counter(e);width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font:800 15px/30px "Manrope",sans-serif;text-align:center}
+li>span>b:first-child{display:block}
+.pic{margin-top:6px;display:flex;justify-content:center}
+svg{display:block}
+.after{margin-top:20px;border-top:1px solid var(--line);padding-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:22px;font-size:15px}
+.after p{margin:4px 0 0}
+.foot{margin-top:16px;font-size:13px;color:var(--mut);text-align:center}
+.noprint{text-align:center;padding:16px}
+.noprint button{font:800 16px "Manrope",sans-serif;background:var(--acc);color:#fff;border:0;border-radius:16px;padding:12px 22px;cursor:pointer}
+@media (max-width:640px){.page{padding:18px 16px}.cols,.after{grid-template-columns:1fr}h1{font-size:30px}}
+@media print{body{background:#fff}.page{padding:0;max-width:none}.noprint{display:none}@page{size:A4;margin:12mm}}
+</style></head><body>
+<div class="noprint"><button type="button" onclick="window.print()">Imprimer cette fiche</button></div>
+<div class="page">
+  <div class="head"><img src="icons/icon-192.png" alt=""><div><h1>Installer « Quart d'heure » sur ton téléphone</h1><p>Ta feuille d'heures, toujours dans la poche, même sans réseau.</p></div></div>
+  <div class="url" id="url">thirakor.github.io/Quart-d-heure</div>
+  <p class="why">Ouvre cette adresse, puis suis les 3 étapes. À faire une seule fois.<br>Installée, l'appli garde tes heures et s'ouvre même sans réseau.</p>
+
+  <div class="cols">
+    <div class="col">
+      <h2>iPhone (Safari)</h2>
+      <ol>
+        <li><span><b>Ouvre l'adresse dans Safari</b>(la boussole bleue).</span></li>
+        <li><span><b>Touche le bouton Partager</b>en bas de l'écran : le carré avec une flèche vers le haut.
+          <span class="pic"><svg width="200" height="62" viewBox="0 0 200 62" aria-hidden="true"><rect x="1" y="1" width="198" height="60" rx="10" fill="#f3f5f7" stroke="#d6dce2"/><g fill="none" stroke="#8b97a3" stroke-width="2.5" stroke-linecap="round"><path d="M22 31l6-6M22 31l6 6"/><path d="M58 25l6 6-6 6"/><path d="M164 22h14v18h-14zM168 22v18"/></g><circle cx="100" cy="31" r="24" fill="none" stroke="#12b5a5" stroke-width="2.5"/><g fill="none" stroke="#1a6fdc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M100 18v16M94 24l6-6 6 6"/><path d="M93 29h-3v13h20V29h-3"/></g></svg></span></span></li>
+        <li><span><b>Choisis « Sur l'écran d'accueil »</b>(fais défiler la liste vers le bas si besoin), puis <b>Ajouter</b>.
+          <span class="pic"><svg width="220" height="48" viewBox="0 0 220 48" aria-hidden="true"><rect x="1" y="1" width="218" height="46" rx="10" fill="#fff" stroke="#12b5a5" stroke-width="2"/><text x="14" y="30" font-family="Manrope,Arial,sans-serif" font-size="16" fill="#1a2530">Sur l'écran d'accueil</text><rect x="180" y="12" width="24" height="24" rx="5" fill="none" stroke="#1a2530" stroke-width="2"/><path d="M192 18v12M186 24h12" stroke="#1a2530" stroke-width="2" stroke-linecap="round"/></svg></span></span></li>
+      </ol>
+    </div>
+    <div class="col">
+      <h2>Android (Chrome)</h2>
+      <ol>
+        <li><span><b>Ouvre l'adresse dans Chrome</b>(le rond rouge, jaune, vert).</span></li>
+        <li><span><b>Touche le menu</b>en haut à droite : les trois petits points.
+          <span class="pic"><svg width="200" height="62" viewBox="0 0 200 62" aria-hidden="true"><rect x="1" y="1" width="198" height="60" rx="10" fill="#f3f5f7" stroke="#d6dce2"/><rect x="12" y="18" width="130" height="26" rx="13" fill="#fff" stroke="#d6dce2"/><text x="24" y="36" font-family="Manrope,Arial,sans-serif" font-size="13" fill="#8b97a3">thirakor.github.io</text><circle cx="172" cy="31" r="20" fill="none" stroke="#12b5a5" stroke-width="2.5"/><g fill="#1a2530"><circle cx="172" cy="22" r="2.6"/><circle cx="172" cy="31" r="2.6"/><circle cx="172" cy="40" r="2.6"/></g></svg></span></span></li>
+        <li><span><b>Choisis « Installer l'application »</b>(ou « Ajouter à l'écran d'accueil »), puis <b>Installer</b>.
+          <span class="pic"><svg width="220" height="48" viewBox="0 0 220 48" aria-hidden="true"><rect x="1" y="1" width="218" height="46" rx="10" fill="#fff" stroke="#12b5a5" stroke-width="2"/><rect x="14" y="13" width="14" height="22" rx="3" fill="none" stroke="#1a2530" stroke-width="2"/><path d="M21 19v9M17.5 24.5l3.5 3.5 3.5-3.5" fill="none" stroke="#1a2530" stroke-width="1.8" stroke-linecap="round"/><text x="40" y="30" font-family="Manrope,Arial,sans-serif" font-size="16" fill="#1a2530">Installer l'application</text></svg></span></span></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="after">
+    <div><h2>Ensuite</h2><p>Ouvre <b>« Quart d'heure »</b> depuis son icône sur l'écran d'accueil (plus depuis le navigateur). La 1re fois, remplis ton prénom, ton nom et tes horaires habituels : ils servent pour chaque feuille.</p></div>
+    <div><h2>Tes heures sont sur ton téléphone</h2><p>Rien n'est envoyé sur Internet. Chaque semaine, touche <b>Envoyer</b> pour envoyer ou imprimer ta feuille. De temps en temps, fais <b>Profil → Exporter une sauvegarde</b>.</p></div>
+  </div>
+  <p class="foot">Quart d'heure · fiche d'installation</p>
+</div>
+<script>{const u=location.href.replace(/^https?:\/\//,"").replace(/installer\.html.*$/,"").replace(/\/$/,"");if(u&&!/^(localhost|127\.)/.test(u)&&!u.startsWith("file"))document.getElementById("url").textContent=u}</script>
+</body></html>

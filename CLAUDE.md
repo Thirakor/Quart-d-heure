@@ -1,0 +1,51 @@
+# Quart d'heure — notes pour reprendre le travail
+
+Feuilles d'heures neutres (aucune entreprise en particulier), à proposer en test à des gens de métiers différents.
+Née d'une copie de `Thirakor/Mes-heures-Allin` (déc. 2026) dont on a retiré tout ce qui était propre à Allin :
+logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format de la feuille papier Allin, « OT », vendredi 16h20.
+**Ne rien remettre qui fasse reconnaître une entreprise** (un test le vérifie).
+
+## Façon de travailler
+- L'utilisateur n'est pas développeur : réponses en français, simples, en le tutoyant ; textes de l'appli en français, tutoiement.
+- Messages de commit en français, qui expliquent le changement pour un non-développeur.
+- Travailler sur une branche, pousser, puis **demander avant de fusionner dans `main`** (`main` = site en ligne, GitHub Pages : https://thirakor.github.io/Quart-d-heure/).
+- **Montrer avant de faire** : pour un changement visible, envoyer d'abord des captures.
+- À chaque changement de fichier de l'appli : augmenter `CACHE` dans `sw.js` (`qdh-vNN`).
+- Lancer les tests avant de pousser ; vérifier le rendu du PDF (aperçu ou PDF exporté) quand on y touche.
+
+## Fichiers
+- `index.html` : toute l'appli (HTML + CSS + JS). Données dans `localStorage` (`quart-d-heure-v1`), rappels dans `quart-d-heure-rappels`.
+- `sw.js` : hors ligne (réseau d'abord, copie gardée au bout de 3 s). `installer.html` : fiche d'installation.
+- `lib/` : jsPDF 2.5.1 (listé dans `.github/securite/bibliotheques.txt`). `fonts/` : Manrope + JetBrains Mono (OFL).
+
+## Données (`localStorage`, une clé par élément)
+- `profil` : prenom, nom, entreprise (facultatif, imprimée), matricule (facultatif), journee {start,end}, midi {start,end},
+  hebdo (minutes prévues par semaine, 0 = pas d'objectif), jours (1 = lundi … 7 = dimanche).
+- `j_AAAA-MM-JJ` : une journée. `tasks` [{id,start,end,client,ref,desc,traj (minutes),hs (minutes d'heures sup, comprises dans le temps)}],
+  `midi` (absent = pause du profil, null = retirée), `absence` (motif), `absDuree` ("jour" | "matin" | "am" | "heures"), `absDe`, `absA`, `ferieTravail`.
+
+## Choix faits (et pourquoi)
+- Design « turquoise lagon » (choisi parmi 3 teintes, déc. 2026) : fond liquide (3 taches floues qui dérivent lentement), cartes et barres en verre dépoli,
+  dégradé turquoise → bleu (`--a1` #12b5a5, `--a2` #3d7bff) pour les actions et les totaux, corail pour les heures sup, ambre hachuré pour les absences.
+  Manrope pour le texte, JetBrains Mono pour les heures. Mode sombre automatique. Logo : carré dégradé, cadran blanc avec un quart rempli (symbole `#qlogo`).
+- Barre du bas : Semaine, Aperçu (aperçu du PDF dessiné sur la page), Envoyer (menu de partage du téléphone avec le PDF), Profil.
+- Pause midi du profil ajoutée toute seule dès qu'il y a une intervention ; modifiable / retirable jour par jour.
+- Heures sup : « dont » dans chaque intervention, comprises dans le total, non recopiées par « Recopier la veille ».
+- Absence : motif + Journée / Matin / Après-midi / Heures ; horaires tirés de la journée type et de la pause midi du profil. Non comptée dans le total.
+- Une intervention qui chevauche une autre est découpée autour d'elle. Jours fériés calculés (non imprimés sauf « J'ai travaillé ce jour »).
+- Une référence déjà saisie remet son client et sa description ; les clients déjà saisis sont proposés.
+- PDF (`/*PDF-START*/`) : page 1 récap de la semaine (continue sur une page « (suite) » si besoin), puis une page « détail du jour » par jour avec la grille au quart d'heure
+  (7h → 19h au moins, élargie si besoin). Couleurs claires pour imprimer en noir et blanc. Police Helvetica (celle de jsPDF).
+  L'aperçu redessine le même PDF sur un canvas (`canvasDoc` : chaque fonction jsPDF utilisée doit y exister).
+- Animations : barres qui poussent, totaux qui défilent, semaine qui glisse, interventions en cascade, la nouvelle s'allume,
+  glisser du doigt (semaine / jour), formulaires en feuille qui monte du bas (toucher le fond ou tirer vers le bas = Annuler). Coupées si le téléphone demande moins d'animations.
+
+## Tests
+```
+cd tests && npm ci && npx playwright test
+```
+(Dans une session Claude en ligne : `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test --trace off`.)
+Le robot sert les fichiers du dépôt, fixe la date au mardi 10 mars 2026, et n'envoie rien sur Internet.
+
+## Reste à faire / idées
+- Rien en attente.
