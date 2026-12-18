@@ -192,6 +192,8 @@ button:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
 #pPlus .plus{display:flex;flex-direction:column;gap:12px}#pPlus summary:not([hidden])+.plus{padding-top:12px}
 .mois{display:flex;justify-content:space-between;align-items:center;gap:12px}.mois h2{margin:0}.mois b{font:800 34px/1 var(--body);letter-spacing:-1px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #week{padding-top:14px;padding-bottom:10px}#dayCard.vide{gap:8px;padding-top:14px}#dayCard.vide .empty{padding:0}
+.pas{list-style:none;counter-reset:p;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}.pas li{counter-increment:p;display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45}
+.pas li::before{content:counter(p);flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font:800 14px/28px var(--body);text-align:center}.pas .adr{word-break:break-all;-webkit-user-select:text;user-select:text}
 .hero{text-align:center;margin:6px 0 4px}
 .hero .logo{width:78px;height:78px;margin:0 auto 14px}
 .hero h1{font:800 30px var(--body);letter-spacing:-1px;margin:0}
@@ -271,7 +273,18 @@ body.sheet-open .dock{transform:translateY(130%)}
 <section id="vProfil" hidden>
   <div style="display:flex;flex-direction:column;gap:14px">
     <div class="hero" id="pWelcome" hidden><svg class="logo"><use href="#qlogo"/></svg><h1>Bienvenue 👋</h1><p>Ton nom, tes horaires, et c'est parti.</p></div>
-    <div class="card glass">
+    <div class="card glass" id="iosCard" hidden>
+      <h2>D'abord, installe l'appli</h2>
+      <p class="hint">Sur iPhone, ce que tu saisis ici ne suit pas dans l'appli installée. Installe-la avant de commencer.</p>
+      <ol class="pas">
+        <li id="iosSafari"><span>Ouvre cette adresse dans <b>Safari</b> (la boussole bleue) :<br><b class="adr">thirakor.github.io/Quart-d-heure</b></span></li>
+        <li><span>Touche <b>Partager</b>, le carré avec une flèche vers le haut. Tu ne le vois pas ? Touche d'abord <b>•••</b></span></li>
+        <li><span>Choisis <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b></span></li>
+        <li><span>Ferme cette page et ouvre <b>Quart d'heure</b> depuis son icône</span></li>
+      </ol>
+      <button class="btn ghost small" id="iosSkip" type="button">Essayer ici sans installer</button>
+    </div>
+    <div class="card glass" id="pForm">
       <h2 id="pTitle">Mon profil</h2>
       <div class="row"><label>Prénom<input id="pPrenom" autocomplete="given-name"></label><label>Nom<input id="pNom" autocomplete="family-name"></label></div>
       <div class="row"><label>Début de journée<select id="pJourS" class="qt"></select></label><label>Fin de journée<select id="pJourE" class="qt"></select></label></div>
@@ -289,6 +302,7 @@ body.sheet-open .dock{transform:translateY(130%)}
       <p class="err" id="pErr" hidden></p>
       <button class="btn pri" id="pSave" type="button">Enregistrer</button>
     </div>
+    <label class="btn ghost small" id="pReprise" style="flex-direction:row;align-self:center" hidden>📥 J'ai déjà une sauvegarde<input id="repImport" type="file" accept=".json,application/json" hidden></label>
     <div class="card glass" id="pData">
       <h2>Mes données</h2>
       <p class="hint">Tes heures restent <b>uniquement sur ce téléphone</b>. Si tu changes de téléphone ou effaces les données du navigateur, elles sont perdues : exporte une sauvegarde de temps en temps.</p>
@@ -514,12 +528,14 @@ function setView(v){view=v;$("vHeures").hidden=v!=="H";$("vProfil").hidden=v!=="
   $("pJours").innerHTML=[1,2,3,4,5,6,7].map(n=>`<button type="button" data-j="${n}">${JOURS[n%7]}</button>`).join("");
   $("pJours").querySelectorAll("button").forEach(b=>b.onclick=()=>b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true"))})();
 function fillProfil(){const p=profil(),first=!docs.get("profil");
-  $("pWelcome").hidden=!first;$("pData").hidden=first;$("pInst").hidden=first;$("pPlus").open=!first;$("pPlusS").hidden=!first;$("pCompteBox").hidden=first;$("pTitle").textContent=first?"Ta feuille":"Mon profil";$("pSave").textContent=first?"Continuer":"Enregistrer";
+  $("pWelcome").hidden=!first;$("pData").hidden=first;$("pInst").hidden=first;$("pPlus").open=!first;$("pPlusS").hidden=!first;$("pCompteBox").hidden=first;
+  const av=first&&iosAvant();$("iosCard").hidden=!av;$("pForm").hidden=av;$("pReprise").hidden=!first||av;$("iosSafari").hidden=IOS_SAFARI;$("pTitle").textContent=first?"Ta feuille":"Mon profil";$("pSave").textContent=first?"Continuer":"Enregistrer";
   $("pPrenom").value=p.prenom;$("pNom").value=p.nom;$("pEnt").value=p.entreprise||"";$("pMat").value=p.matricule||"";
   setT("pJourS",p.journee.start);setT("pJourE",p.journee.end);setT("pMidiS",p.midi.start);setT("pMidiE",p.midi.end);
   const hb=String(p.hebdo);if(![...$("pHebdo").options].some(o=>o.value===hb))$("pHebdo").insertAdjacentHTML("beforeend",`<option value="${+hb}">${fmtH(+hb)}</option>`);$("pHebdo").value=hb;
   $("pJours").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",p.jours.includes(+b.dataset.j)));$("pErr").hidden=true;
   $("pCompte").value=cptGet().ok===true?"1":"0"}
+$("iosSkip").onclick=()=>{bkSet({sansInstall:true});fillProfil();window.scrollTo(0,0)};
 $("pSave").onclick=()=>{const err=t=>{$("pErr").textContent=t;$("pErr").hidden=false};
   const p={prenom:$("pPrenom").value.trim(),nom:$("pNom").value.trim(),entreprise:$("pEnt").value.trim(),matricule:$("pMat").value.trim(),
     journee:{start:$("pJourS").value,end:$("pJourE").value},midi:{start:$("pMidiS").value,end:$("pMidiE").value},hebdo:+$("pHebdo").value||0,
@@ -942,11 +958,11 @@ function importOk(k,v){if(!isObj(v))return false;
     &&(v.midi==null||isHM(v.midi))&&isStr(v.absence)&&isStr(v.absDuree)&&isStr(v.absDe)&&isStr(v.absA);
   if(k==="profil")return ["prenom","nom","entreprise","matricule"].every(f=>isStr(v[f]))&&(v.midi==null||isHM(v.midi))&&(v.journee==null||isHM(v.journee))&&isNum(v.hebdo)&&(v.pdf==null||["tout","semaine","jours"].includes(v.pdf))&&(v.jours==null||Array.isArray(v.jours)&&v.jours.every(n=>Number.isInteger(n)));
   return false}
-$("accImport").onchange=async ev=>{const fl=ev.target.files[0];ev.target.value="";if(!fl)return;
+$("accImport").onchange=$("repImport").onchange=async ev=>{const debut=!docs.get("profil");const fl=ev.target.files[0];ev.target.value="";if(!fl)return;
   try{const o=JSON.parse(await fl.text()),all=o&&o.docs?o.docs:o;
     const ids=Object.keys(all||{}).filter(k=>importOk(k,all[k]));if(!ids.length)throw new Error("vide");
     if(!confirm(`Importer ${ids.length} élément${ids.length>1?"s":""} (journées, profil) ? Les jours déjà saisis seront remplacés.`))return;
-    ids.forEach(id=>docs.set(id,all[id]));lsSave();loadDayExtras();render();toast("Import enregistré : "+ids.length+" élément"+(ids.length>1?"s":""))}
+    ids.forEach(id=>docs.set(id,all[id]));lsSave();loadDayExtras();if(debut&&docs.get("profil"))setView("H");else render();toast("Import enregistré : "+ids.length+" élément"+(ids.length>1?"s":""))}
   catch(e){toast("Ce fichier n'est pas une sauvegarde valide.")}};
 
 /* ---------- aperçu : la même mise en page que le PDF, dessinée sur un canvas ---------- */
@@ -1003,14 +1019,17 @@ $("bkLater").onclick=()=>{const d=new Date();d.setDate(d.getDate()+2);bkSet({sno
 // iPhone : un site non installé peut perdre ses données après quelques semaines sans être ouvert
 const installee=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const IOS_SAFARI=IOS&&/Version\/[\d.]+.*Safari\//.test(navigator.userAgent)&&!/CriOS|FxiOS|EdgiOS|OPiOS|GSA|DuckDuckGo|Twitter|LinkedIn|FBA[NV]|Instagram/i.test(navigator.userAgent);
+// iPhone : Safari et l'icône de l'écran d'accueil ont chacun leur mémoire (vérifié le 18 déc. 2026). On propose donc d'installer AVANT la première saisie
+const iosAvant=()=>IOS&&!installee()&&!bkGet().sansInstall;
 let instPrompt=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instPrompt=e;instCheck()});
 window.addEventListener("appinstalled",()=>{instPrompt=null;instCheck()});
 function instCheck(){const box=$("instRemind");
   const due=view==="H"&&!!docs.get("profil")&&!installee()&&!(bkGet().instSnooze>iso(new Date()))&&$("bkRemind").hidden;
-  box.hidden=!due;if(!due)return;$("instNow").hidden=!instPrompt;
-  $("instTxt").textContent=" Pour ne pas perdre tes heures et l'ouvrir sans réseau : "+(IOS?"touche le bouton Partager de Safari (le carré avec une flèche), puis « Sur l'écran d'accueil ».":instPrompt?"touche « Installer ».":"ouvre le menu du navigateur (⋮), puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».")}
-$("instNow").onclick=async()=>{if(!instPrompt)return;instPrompt.prompt();try{await instPrompt.userChoice}catch(e){}instPrompt=null;instCheck()};
+  box.hidden=!due;if(!due)return;$("instNow").hidden=!instPrompt&&!IOS;$("instNow").textContent=IOS?"Sauvegarder":"Installer";
+  $("instTxt").textContent=""+(IOS?" Attention, sur iPhone tes heures ne suivent pas toutes seules. 1. Touche « Sauvegarder », puis « Enregistrer dans Fichiers ». 2. Dans Safari : Partager, puis « Sur l'écran d'accueil ». 3. Ouvre l'icône et touche « J'ai déjà une sauvegarde ».":" Pour ne pas perdre tes heures et l'ouvrir sans réseau : "+(instPrompt?"touche « Installer ».":"ouvre le menu du navigateur (⋮), puis « Installer l'application » ou « Ajouter à l'écran d'accueil »."))}
+$("instNow").onclick=async()=>{if(IOS)return exportBackup();if(!instPrompt)return;instPrompt.prompt();try{await instPrompt.userChoice}catch(e){}instPrompt=null;instCheck()};
 $("instLater").onclick=()=>{const d=new Date();d.setDate(d.getDate()+7);bkSet({instSnooze:iso(d)});instCheck()};
 
 /* l'appli reste souvent ouverte en arrière-plan : rouverte un autre jour, elle revient sur aujourd'hui */

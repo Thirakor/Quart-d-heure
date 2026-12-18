@@ -536,6 +536,41 @@ test("import : une sauvegarde abîmée ne bloque pas l'appli, le bon est repris"
   await expect(page.locator("#wTitle")).toContainText("Semaine");
 });
 
+test.describe("iPhone dans Safari", () => {
+  test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1" });
+  test("l'installation est proposée avant toute saisie, et on peut s'en passer", async ({ page }) => {
+    await ouvrir(page, null);
+    await expect(page.locator("#iosCard")).toBeVisible();
+    await expect(page.locator("#iosSafari")).toBeHidden(); // déjà dans Safari
+    await expect(page.locator("#pPrenom")).toBeHidden();
+    await page.click("#iosSkip");
+    await expect(page.locator("#pPrenom")).toBeVisible();
+    await page.reload();
+    await expect(page.locator("#pPrenom")).toBeVisible(); // on ne redemande pas
+  });
+  test("ouverte depuis l'icône : le profil directement, et une sauvegarde faite dans Safari est reprise", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+    await ouvrir(page, null);
+    await expect(page.locator("#iosCard")).toBeHidden();
+    await expect(page.locator("#pPrenom")).toBeVisible();
+    const fichier = test.info().outputPath("sauvegarde.json");
+    fs.writeFileSync(fichier, JSON.stringify({ docs: { profil: PROFIL, "j_2026-03-10": { tasks: [{ id: "z", start: "09:00", end: "10:00", client: "Repris" }] } } }));
+    await page.setInputFiles("#repImport", fichier);
+    await expect(page.locator("#vHeures")).toBeVisible();
+    await expect(page.locator("#tasks")).toContainText("Repris");
+    await expect(page.locator("#instRemind")).toBeHidden();
+  });
+  test("heures déjà saisies dans Safari : le bandeau dit de sauvegarder d'abord", async ({ page }) => {
+    await ouvrir(page);
+    await expect(page.locator("#instTxt")).toContainText("ne suivent pas");
+    await expect(page.locator("#instNow")).toHaveText("Sauvegarder");
+  });
+});
+test.describe("iPhone, page ouverte dans une autre appli", () => {
+  test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [LinkedInApp]" });
+  test("on demande d'ouvrir Safari", async ({ page }) => { await ouvrir(page, null); await expect(page.locator("#iosSafari")).toBeVisible(); });
+});
+
 test("installation : tous les fichiers gardés hors ligne existent, et la page ne contacte que son site", () => {
   const sw = fs.readFileSync(path.join(RACINE, "sw.js"), "utf8");
   const liste = JSON.parse(sw.match(/const SHELL = (\[[^\]]*\]);/)[1]);

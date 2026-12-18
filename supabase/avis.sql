@@ -1,5 +1,5 @@
 -- Avis des testeurs, envoyés directement depuis l'appli (bouton « Donner mon avis »).
--- À exécuter UNE fois dans le projet « Bases pannes Valtra », AVANT de mettre la bêta 6 en ligne.
+-- Déjà exécuté le 18 décembre 2026 dans le projet « Bases pannes Valtra ». Ne pas relancer.
 -- Pour lire les avis : select * from quart_d_heure.avis order by recu desc;
 create table quart_d_heure.avis (
   id bigint generated always as identity primary key,
