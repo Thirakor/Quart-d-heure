@@ -34,7 +34,12 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
   Le « dont heures sup » d'une intervention est facultatif (repère, non recopié par « Recopier la veille ») ; s'il dépasse le calcul, c'est lui qui compte.
 - Nuit : une fin « avant » le début passe minuit (`plage`, `finM`), 14 h au maximum (au-delà = erreur de saisie). La nuit compte entièrement sur le jour
   où elle commence ; chevauchement avec la veille / le lendemain refusé (`voisin`). La pause peut tomber après minuit (`midiPlage`).
-- Avis des testeurs : bouton juste sous la carte de la semaine, texte envoyé par le menu de partage (aucune adresse dans le code, aucune heure jointe). `VERSION` à changer avec `CACHE` **à chaque mise en ligne** :
+- Avis des testeurs : bouton sous la journée, envoyé directement dans la base (`qdh_avis`, voir plus bas) ; si ça échoue, menu de partage. Aucune adresse dans le code, aucune heure jointe.
+- 1re ouverture : seulement nom, prénom et horaires ; le reste est replié (`#pPlus`). Compteur jamais coché d'avance : la question vient après la 1re intervention.
+- Écran Semaine : la saisie d'abord (« Ajouter » visible sans défiler, un test le vérifie) ; bandeaux d'installation et de compteur sous la journée.
+- Heure de fin du profil proposée pour la 1re intervention du jour, sauf si le dernier jour saisi compte plusieurs interventions (`finHabituelle`).
+- Récap du mois : carte sous la journée, seulement la semaine où le mois se termine, du 1er au dernier jour. Sans heures sup (elles se comptent à la semaine).
+- `VERSION` à changer avec `CACHE` **à chaque mise en ligne** :
   l'appli compare sa `VERSION` à celle du site et propose « Mettre à jour ».
 - Absence : motif + Journée / Matin / Après-midi / Heures ; horaires tirés de la journée type et de la pause midi du profil. Non comptée dans le total.
 - Une intervention qui chevauche une autre est découpée autour d'elle. Jours fériés calculés (non imprimés sauf « J'ai travaillé ce jour »).
@@ -50,7 +55,8 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 ## Compteur de testeurs (Supabase, projet « Bases pannes Valtra » : le forfait gratuit est limité à 2 projets)
 - Tout est dans le schéma `quart_d_heure` (non exposé) : table `presences` (une ligne par téléphone et par jour), vue `suivi` (les chiffres en une ligne).
   Pour les chiffres : `select * from quart_d_heure.suivi;` (éditeur SQL de Supabase, ou Claude).
-- L'appli n'appelle que deux fonctions : `qdh_passage` et `qdh_oublier`. **Ne jamais y ajouter nom, client, heures ni quoi que ce soit d'autre** sans changer le texte montré à l'utilisateur.
+- Avis : table `avis`, fonction `qdh_avis`, créées par `supabase/avis.sql` (**à exécuter avant de mettre la bêta 6 en ligne**). Pour les lire : `select * from quart_d_heure.avis order by recu desc;`
+- Le compteur n'appelle que deux fonctions : `qdh_passage` et `qdh_oublier`. **Ne jamais y ajouter nom, client, heures ni quoi que ce soit d'autre** sans changer le texte montré à l'utilisateur.
 - Choix dans `quart-d-heure-compteur` (`ok`, `id`, `jour`, `oublier`), pas dans la sauvegarde. Rien n'est envoyé avant un choix, ni hors de thirakor.github.io.
 
 ## Tests
