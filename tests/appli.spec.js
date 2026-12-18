@@ -58,6 +58,7 @@ test("1re ouverture : bienvenue, le profil est demandé, puis l'appli s'ouvre sa
   await expect(page.locator("#pErr")).toBeVisible(); // nom et prénom obligatoires
   await page.fill("#pPrenom", "Jean");
   await page.fill("#pNom", "Dupont");
+  await page.click("#pPlusS"); // réglages facultatifs, repliés
   await page.fill("#pEnt", "Ma Petite Entreprise");
   await page.click("#pSave");
   await expect(page.locator("#vHeures")).toBeVisible();
@@ -250,6 +251,7 @@ test("compteur : rien avant l'accord, puis un seul passage par jour, sans nom ni
 test("compteur : refusé, rien n'est envoyé et on ne redemande pas", async ({ page }) => {
   await ouvrir(page);
   const envois = await compteur(page);
+  await saisirIntervention(page);
   await page.click("#cptNon");
   await page.evaluate(() => cptPasse());
   expect(envois).toEqual([]);
@@ -257,16 +259,98 @@ test("compteur : refusé, rien n'est envoyé et on ne redemande pas", async ({ p
   await expect(page.locator("#cptRemind")).toBeHidden();
 });
 
-test("compteur : 1re ouverture, « Non » dans le profil est respecté", async ({ page }) => {
+test("compteur : 1re ouverture, rien n'est coché d'avance et la question vient après la 1re intervention", async ({ page }) => {
   await ouvrir(page, null);
   const envois = await compteur(page);
+  await expect(page.locator("#pCompteBox")).toBeHidden();
   await page.fill("#pPrenom", "Jean");
   await page.fill("#pNom", "Dupont");
-  await page.selectOption("#pCompte", "0");
   await page.click("#pSave");
+  await expect(page.locator("#cptRemind")).toBeHidden();
+  await page.click("#dkProfil");
+  await expect(page.locator("#pCompte")).toHaveValue("0");
+  await page.click("#pSave");
+  await saisirIntervention(page);
+  await expect(page.locator("#cptRemind")).toBeVisible();
   await page.evaluate(() => cptPasse());
   expect(envois).toEqual([]);
-  await expect(page.locator("#cptRemind")).toBeHidden();
+});
+
+test("1re ouverture : réglages repliés, dépliés si la pause de nuit manque", async ({ page }) => {
+  await ouvrir(page, null);
+  await expect(page.locator("#pMidiS")).toBeHidden();
+  await page.fill("#pPrenom", "Jean");
+  await page.fill("#pNom", "Dupont");
+  await page.selectOption("#pJourS", "21:00");
+  await page.selectOption("#pJourE", "05:00");
+  await page.click("#pSave");
+  await expect(page.locator("#pErr")).toBeVisible();
+  await expect(page.locator("#pMidiS")).toBeVisible();
+});
+
+test("1re ouverture : « Ajouter » visible sans défiler, sur un petit écran d'iPhone dans Safari", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await ouvrir(page);
+  const b = await page.locator("#addTask").boundingBox(), d = await page.locator("#dock").boundingBox();
+  expect(b.y + b.height).toBeLessThanOrEqual(d.y);
+});
+
+test("heure de fin : celle du profil est proposée, sauf si la journée se découpe entre clients", async ({ page }) => {
+  await ouvrir(page);
+  await page.click("#addTask");
+  await expect(page.locator("#tEnd")).toHaveValue("17:00");
+  await page.selectOption("#tEnd", "10:00");
+  await page.click("#tSave");
+  await page.click("#addTask");
+  await expect(page.locator("#tEnd")).toHaveValue("");
+  await page.selectOption("#tEnd", "12:00");
+  await page.click("#tSave");
+  await page.click('#days [data-k="2026-03-11"]');
+  await page.click("#addTask");
+  await expect(page.locator("#tEnd")).toHaveValue("");
+});
+
+test("mois : récap la semaine où il se termine, du 1er au dernier jour seulement", async ({ page }) => {
+  const t = { start: "08:00", end: "10:00", client: "A" }, j = (id) => ({ tasks: [{ ...t, id }] });
+  await ouvrir(page, { profil: PROFIL, "j_2026-02-27": j("a"), "j_2026-03-02": j("b"), "j_2026-03-31": j("c"), "j_2026-04-01": j("d"), "j_2026-03-30": { tasks: [], absence: "Congé", absDuree: "jour" } });
+  await expect(page.locator("#moisCard")).toBeHidden(); // semaine du 9 mars
+  for (let i = 0; i < 3; i++) await page.click("#wNext");
+  await expect(page.locator("#moisCard")).toBeVisible();
+  await expect(page.locator("#moisT")).toHaveText("Mars 2026");
+  await expect(page.locator("#moisTot")).toHaveText("4h00");
+  await expect(page.locator("#moisInfo")).toContainText("2 jours travaillés");
+  await expect(page.locator("#moisInfo")).toContainText("8h00 d'absence");
+  await page.click("#wNext");
+  await expect(page.locator("#moisCard")).toBeHidden();
+});
+
+test("mois : fin décembre à cheval sur l'année, et un mois qui finit un dimanche", async ({ page }) => {
+  await ouvrir(page, { profil: PROFIL }, { date: "2026-12-30T09:00:00+01:00" });
+  await expect(page.locator("#moisT")).toHaveText("Décembre 2026");
+  await page.evaluate(() => { weekStart = new Date(2026, 4, 25); selDay = "2026-05-25"; renderWeek(); }); // 31 mai 2026 = dimanche
+  await expect(page.locator("#moisT")).toHaveText("Mai 2026");
+});
+
+test("avis : envoyé directement, sans nom ni heures ; si ça échoue, menu de partage", async ({ page }) => {
+  await page.addInitScript(() => { navigator.share = async d => { window._partage = d; }; });
+  await ouvrir(page);
+  const envois = await compteur(page);
+  await saisirIntervention(page, { client: "Client secret" });
+  await page.click("#avOpen");
+  await page.click("#avNote >> text=J'aime");
+  await page.fill("#avTxt", "Très bien");
+  await page.click("#avSend");
+  await expect(page.locator("#avisForm")).toBeHidden();
+  expect(envois).toHaveLength(1);
+  expect(envois[0][0]).toBe("qdh_avis");
+  expect(envois[0][1]).toEqual({ p_note: "J'aime", p_texte: "Très bien", p_metier: "", p_tel: "Autre", p_version: expect.any(String) });
+  expect(await page.evaluate(() => window._partage)).toBeUndefined();
+  await page.route("https://ixlsnjaikxcsajahvmvp.supabase.co/**", r => r.abort());
+  await page.click("#avOpen");
+  await page.fill("#avTxt", "Hors ligne");
+  await page.click("#avSend");
+  await expect(page.locator("#avisForm")).toBeHidden();
+  expect(await page.evaluate(() => window._partage.text)).toContain("Hors ligne");
 });
 
 test("mise à jour : proposée seulement quand une autre version est en ligne", async ({ page }) => {
@@ -450,6 +534,41 @@ test("import : une sauvegarde abîmée ne bloque pas l'appli, le bon est repris"
   await expect.poll(async () => Object.keys(await stock(page)).filter(k => k !== "profil").sort()).toEqual(["j_2026-03-04"]);
   await page.reload();
   await expect(page.locator("#wTitle")).toContainText("Semaine");
+});
+
+test.describe("iPhone dans Safari", () => {
+  test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1" });
+  test("l'installation est proposée avant toute saisie, et on peut s'en passer", async ({ page }) => {
+    await ouvrir(page, null);
+    await expect(page.locator("#iosCard")).toBeVisible();
+    await expect(page.locator("#iosSafari")).toBeHidden(); // déjà dans Safari
+    await expect(page.locator("#pPrenom")).toBeHidden();
+    await page.click("#iosSkip");
+    await expect(page.locator("#pPrenom")).toBeVisible();
+    await page.reload();
+    await expect(page.locator("#pPrenom")).toBeVisible(); // on ne redemande pas
+  });
+  test("ouverte depuis l'icône : le profil directement, et une sauvegarde faite dans Safari est reprise", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+    await ouvrir(page, null);
+    await expect(page.locator("#iosCard")).toBeHidden();
+    await expect(page.locator("#pPrenom")).toBeVisible();
+    const fichier = test.info().outputPath("sauvegarde.json");
+    fs.writeFileSync(fichier, JSON.stringify({ docs: { profil: PROFIL, "j_2026-03-10": { tasks: [{ id: "z", start: "09:00", end: "10:00", client: "Repris" }] } } }));
+    await page.setInputFiles("#repImport", fichier);
+    await expect(page.locator("#vHeures")).toBeVisible();
+    await expect(page.locator("#tasks")).toContainText("Repris");
+    await expect(page.locator("#instRemind")).toBeHidden();
+  });
+  test("heures déjà saisies dans Safari : le bandeau dit de sauvegarder d'abord", async ({ page }) => {
+    await ouvrir(page);
+    await expect(page.locator("#instTxt")).toContainText("ne suivent pas");
+    await expect(page.locator("#instNow")).toHaveText("Sauvegarder");
+  });
+});
+test.describe("iPhone, page ouverte dans une autre appli", () => {
+  test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [LinkedInApp]" });
+  test("on demande d'ouvrir Safari", async ({ page }) => { await ouvrir(page, null); await expect(page.locator("#iosSafari")).toBeVisible(); });
 });
 
 test("installation : tous les fichiers gardés hors ligne existent, et la page ne contacte que son site", () => {
