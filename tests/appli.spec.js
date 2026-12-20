@@ -139,6 +139,22 @@ test("heures sup : dans l'intervention, sur la feuille, pas recopiées avec la v
   expect((await stock(page))["j_2026-03-11"].tasks[0].hs).toBeUndefined();
 });
 
+test("recopier la veille : marche aussi pour un congé ou un repos", async ({ page }) => {
+  await ouvrir(page, { profil: PROFIL, "j_2026-03-10": { tasks: [], absence: "Repos", absDuree: "jour" } });
+  await page.locator("#days .day").nth(2).click(); // mercredi
+  await expect(page.locator("#copyPrev")).toBeVisible();
+  await expect(page.locator("#copyPrev")).toHaveText("Recopier la veille");
+  await page.click("#copyPrev");
+  await expect.poll(async () => ((await stock(page))["j_2026-03-11"] || {}).absence).toBe("Repos");
+  expect((await stock(page))["j_2026-03-11"].absDuree).toBe("jour");
+  await expect(page.locator("#tasks")).toContainText("Repos");
+  await expect(page.locator("#copyPrev")).toBeHidden(); // déjà rempli : plus rien à recopier
+  // jeudi : on recopie la veille (le repos recopié), pas le dernier jour avec des interventions
+  await page.locator("#days .day").nth(3).click();
+  await page.click("#copyPrev");
+  await expect.poll(async () => ((await stock(page))["j_2026-03-12"] || {}).absence).toBe("Repos");
+});
+
 test("heures sup de la semaine : calculées toutes seules, même chiffre à l'écran et sur la feuille", async ({ page }) => {
   const j = hs => ({ tasks: [{ id: "a", start: "08:00", end: "19:00", client: "A", ...(hs ? { hs } : {}) }] }); // 10h par jour
   await ouvrir(page, { profil: PROFIL, "j_2026-03-09": j(60), "j_2026-03-10": j(60), "j_2026-03-11": j(60), "j_2026-03-12": j(60) });

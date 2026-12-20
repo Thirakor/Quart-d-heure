@@ -43,6 +43,8 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - `VERSION` à changer avec `CACHE` **à chaque mise en ligne** :
   l'appli compare sa `VERSION` à celle du site et propose « Mettre à jour ».
 - Absence : motif + Journée / Matin / Après-midi / Heures ; horaires tirés de la journée type et de la pause midi du profil. Non comptée dans le total.
+  Une couleur par motif (`absCoul`) : congé ambre, repos violet, RTT vert, récup rose, maladie gris, formation brique ; un autre motif reçoit une couleur fixe tirée de son nom. Même couleur à l'écran et sur le PDF.
+- « Recopier la veille » reprend le dernier jour saisi, interventions **ou absence** (congé, repos…), s'il est dans les 7 jours.
 - Une intervention qui chevauche une autre est découpée autour d'elle. Jours fériés calculés (non imprimés sauf « J'ai travaillé ce jour »).
 - Une référence déjà saisie remet son client et sa description ; les clients déjà saisis sont proposés.
 - PDF (`/*PDF-START*/`) : page 1 récap de la semaine (continue sur une page « (suite) » si besoin), puis une page « détail du jour » par jour avec la grille au quart d'heure
