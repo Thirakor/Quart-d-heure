@@ -20,7 +20,8 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 
 ## Données (`localStorage`, une clé par élément)
 - `profil` : prenom, nom, entreprise (facultatif, imprimée), matricule (facultatif), journee {start,end}, midi {start,end},
-  hebdo (minutes prévues par semaine, 0 = pas d'objectif), jours (1 = lundi … 7 = dimanche).
+  hebdo (minutes prévues par semaine, 0 = pas d'objectif), jours (1 = lundi … 7 = dimanche), mode ("clients" | "lieu", absent = clients).
+- `s_AAAA-MM-JJ` (lundi) : {hebdo} heures prévues de cette semaine seulement (gardé seulement s'il diffère du profil, `hebdoSem`).
 - `j_AAAA-MM-JJ` : une journée. `tasks` [{id,start,end,client,ref,desc,traj (minutes),hs (minutes d'heures sup, comprises dans le temps)}],
   `midi` (absent = pause du profil, null = retirée), `absence` (motif), `absDuree` ("jour" | "matin" | "am" | "heures"), `absDe`, `absA`, `ferieTravail`.
 
@@ -36,7 +37,11 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
   où elle commence ; chevauchement avec la veille / le lendemain refusé (`voisin`). La pause peut tomber après minuit (`midiPlage`).
 - Avis des testeurs : bouton sous la journée, envoyé directement dans la base (`qdh_avis`, voir plus bas) ; si ça échoue, menu de partage. Aucune adresse dans le code, aucune heure jointe.
 - iPhone : Safari et l'icône de l'écran d'accueil n'ont pas la même mémoire (vérifié par l'utilisateur le 18 déc. 2026). À la 1re ouverture hors icône, l'installation est donc proposée avant le profil (`iosAvant`) ; ceux qui ont déjà saisi dans Safari passent par une sauvegarde, reprise sur l'accueil (« J'ai déjà une sauvegarde »).
-- 1re ouverture : seulement nom, prénom et horaires ; le reste est replié (`#pPlus`). Compteur jamais coché d'avance : la question vient après la 1re intervention.
+- 1re ouverture : nom, prénom, horaires, et deux questions jamais cochées d'avance : « Où tu travailles ? » (chez des clients / toujours au même endroit)
+  et « Tes heures chaque semaine ? » (toujours pareil → heures prévues / ça change → pas d'objectif). Le reste est replié (`#pPlus`).
+- « Toujours au même endroit » (née d'une infirmière en EHPAD, déc. 2026) : pas de client, référence ni trajet, à l'écran comme sur le PDF ;
+  on saisit des « plages horaires » avec une note facultative (`LIEU`, `nomT`, `titreT`, `sousT`). Pas de liste de métiers : impossible de tous les prévoir.
+- Heures prévues d'une semaine : toucher « / 35h » (ou le lien « Indiquer les heures prévues ») ouvre la feuille `hebdoForm`. Compteur jamais coché d'avance : la question vient après la 1re intervention.
 - Écran Semaine : la saisie d'abord (« Ajouter » visible sans défiler, un test le vérifie) ; bandeaux d'installation et de compteur sous la journée.
 - Heure de fin du profil proposée pour la 1re intervention du jour, sauf si le dernier jour saisi compte plusieurs interventions (`finHabituelle`).
 - Récap du mois : carte sous la journée, seulement la semaine où le mois se termine, du 1er au dernier jour. Sans heures sup (elles se comptent à la semaine).

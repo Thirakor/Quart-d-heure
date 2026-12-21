@@ -58,13 +58,20 @@ test("1re ouverture : bienvenue, le profil est demandé, puis l'appli s'ouvre sa
   await expect(page.locator("#pErr")).toBeVisible(); // nom et prénom obligatoires
   await page.fill("#pPrenom", "Jean");
   await page.fill("#pNom", "Dupont");
+  await page.click("#pSave");
+  await expect(page.locator("#pErr")).toContainText("où tu travailles"); // façon de travailler : jamais choisie d'avance
+  await page.click('#pMode [data-v="clients"]');
+  await page.click("#pSave");
+  await expect(page.locator("#pErr")).toContainText("mêmes chaque semaine");
+  await page.click('#pRythme [data-v="fixe"]');
+  await expect(page.locator("#pHebdo")).toHaveValue("2100");
   await page.click("#pPlusS"); // réglages facultatifs, repliés
   await page.fill("#pEnt", "Ma Petite Entreprise");
   await page.click("#pSave");
   await expect(page.locator("#vHeures")).toBeVisible();
   await expect(page.locator("#dock")).toBeVisible();
   await expect(page.locator("#btnProfil")).toHaveText("JD");
-  expect((await stock(page)).profil).toMatchObject({ prenom: "Jean", entreprise: "Ma Petite Entreprise", hebdo: 2100, jours: [1, 2, 3, 4, 5] });
+  expect((await stock(page)).profil).toMatchObject({ prenom: "Jean", entreprise: "Ma Petite Entreprise", hebdo: 2100, mode: "clients", jours: [1, 2, 3, 4, 5] });
   expect(erreurs).toEqual([]);
 });
 
@@ -153,6 +160,48 @@ test("recopier la veille : marche aussi pour un congé ou un repos", async ({ pa
   await page.locator("#days .day").nth(3).click();
   await page.click("#copyPrev");
   await expect.poll(async () => ((await stock(page))["j_2026-03-12"] || {}).absence).toBe("Repos");
+});
+
+test("toujours au même endroit : ni client, ni référence, ni trajet, à l'écran comme sur la feuille", async ({ page }) => {
+  await ouvrir(page, { profil: { ...PROFIL, mode: "lieu" } });
+  await page.click("#addTask");
+  await expect(page.locator("#tfTitle")).toHaveText("Nouvelle plage horaire");
+  await expect(page.locator("#tClient")).toBeHidden();
+  await expect(page.locator("#tRef")).toBeHidden();
+  await expect(page.locator("#tTraj")).toBeHidden();
+  await page.selectOption("#tStart", "07:00");
+  await page.selectOption("#tEnd", "19:00");
+  await page.fill("#tDesc", "Unité Alzheimer");
+  await page.click("#tSave");
+  await expect(page.locator("#dCount")).toHaveText("1 plage horaire");
+  await expect(page.locator("#tasks")).toContainText("Unité Alzheimer");
+  await expect(page.locator("#tasks")).not.toContainText("Sans client");
+  const textes = await textesFeuille(page);
+  expect(textes).toContain("Unité Alzheimer");
+  expect(textes.join(" ")).not.toMatch(/client|réf\.|trajet/i);
+});
+
+test("heures qui changent chaque semaine : pas d'objectif, ou les heures prévues de cette semaine seulement", async ({ page }) => {
+  await ouvrir(page, { profil: { ...PROFIL, hebdo: 0 }, "j_2026-03-09": { tasks: [{ id: "a", start: "07:00", end: "20:00", client: "" }] } });
+  await expect(page.locator("#wkObj")).toHaveText("au total");
+  await expect(page.locator("#goal")).toBeHidden();
+  await page.click("#wkPrevu");
+  await page.selectOption("#hSem", String(55 * 60));
+  await page.click("#hSave");
+  await expect(page.locator("#wkObj")).toContainText("/ 55h");
+  await expect(page.locator("#goalR")).toHaveText("reste 43h00");
+  expect((await stock(page))["s_2026-03-09"]).toEqual({ hebdo: 3300 });
+  const textes = await textesFeuille(page);
+  expect(textes).toContain("55h00");
+  // la semaine suivante garde le réglage du profil
+  await page.click("#wNext");
+  await expect(page.locator("#wkObj")).toHaveText("au total");
+  // revenir aux heures habituelles
+  await page.click("#wPrev");
+  await page.click("#wkObj");
+  await page.click("#hReset");
+  await expect(page.locator("#wkObj")).toHaveText("au total");
+  expect((await stock(page))["s_2026-03-09"]).toBeUndefined();
 });
 
 test("heures sup de la semaine : calculées toutes seules, même chiffre à l'écran et sur la feuille", async ({ page }) => {
@@ -281,6 +330,8 @@ test("compteur : 1re ouverture, rien n'est coché d'avance et la question vient 
   await expect(page.locator("#pCompteBox")).toBeHidden();
   await page.fill("#pPrenom", "Jean");
   await page.fill("#pNom", "Dupont");
+  await page.click('#pMode [data-v="clients"]');
+  await page.click('#pRythme [data-v="fixe"]');
   await page.click("#pSave");
   await expect(page.locator("#cptRemind")).toBeHidden();
   await page.click("#dkProfil");
@@ -297,6 +348,8 @@ test("1re ouverture : réglages repliés, dépliés si la pause de nuit manque",
   await expect(page.locator("#pMidiS")).toBeHidden();
   await page.fill("#pPrenom", "Jean");
   await page.fill("#pNom", "Dupont");
+  await page.click('#pMode [data-v="clients"]');
+  await page.click('#pRythme [data-v="fixe"]');
   await page.selectOption("#pJourS", "21:00");
   await page.selectOption("#pJourE", "05:00");
   await page.click("#pSave");

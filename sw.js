@@ -1,6 +1,6 @@
 /* Service worker : l'appli s'ouvre même sans réseau, et prend la nouvelle version dès qu'il y en a une.
    Réseau faible : on n'attend pas le réseau plus de 3 secondes, la copie gardée s'ouvre. */
-const CACHE = "qdh-v7";
+const CACHE = "qdh-v8";
 const SHELL = ["./", "index.html", "fonts/manrope-latin-400-normal.woff2", "fonts/manrope-latin-500-normal.woff2", "fonts/manrope-latin-600-normal.woff2", "fonts/manrope-latin-700-normal.woff2", "fonts/manrope-latin-800-normal.woff2", "fonts/jetbrains-mono-latin-500-normal.woff2", "fonts/jetbrains-mono-latin-700-normal.woff2", "lib/jspdf-2.5.1.umd.min.js", "manifest.json", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 const ATTENTE = 3000; // ms
 
