@@ -18,7 +18,7 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 ## Fichiers
 - `index.html` (page), `style.css`, `app.js` (données, écrans), `feuille.js` (PDF et aperçu), `installer.html` (fiche d'installation).
 - `sw.js` : hors ligne (réseau d'abord, copie gardée au bout de 3 s). Tout nouveau fichier est à ajouter dans `SHELL`.
-- `lib/` : jsPDF 4.2.1 (listé dans `.github/securite/bibliotheques.txt`). `fonts/` : Bricolage Grotesque (OFL).
+- `lib/` : jsPDF 4.2.1 (listé dans `.github/securite/bibliotheques.txt`). `fonts/` : Manrope (OFL), graisses 500, 700 et 800.
 
 ## Données (`localStorage`, clé `quart-d-heure-v2`)
 - `{ v, profil:{nom, entreprise, type:[[début,fin],…], hebdo, pdf}, jours:{AAAA-MM-JJ:{b:[{id,d,f,l,n}], abs:{m,q}}}, prevu:{lundi:minutes}, envois:{lundi:{le,sig}}, encres:[lieux] }`
@@ -33,7 +33,9 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - **Pas de notion de pause** : la pause, c'est le blanc entre deux plages.
 - Un appui seul n'enregistre rien (évite les erreurs de poche). On ne passe jamais par-dessus des heures déjà prises, y compris la veille / le lendemain (`occupe`).
 - La feuille ne doit pas bouger pendant qu'on glisse (un test le vérifie) : la barre d'actions a une hauteur fixe.
-- Couleurs du stylo 4 couleurs : bleu sans client, puis rouge, vert, noir selon l'ordre d'arrivée des clients (`encres`). Orange seulement pour « aujourd'hui » et les rappels. Hachures vertes : absence. Mode sombre automatique.
+- **Design « lumière de l'ancienne »**, choisi par l'utilisateur (22 déc. 2026) sur deux propositions : fond éclairé turquoise / bleu / violet, vrai noir la nuit, cases arrondies, dégradés, une jauge par jour, barre du bas en pilule.
+  Le premier look de la refonte (aplats pastel sur bleu marine, quadrillage de tableau, liens soulignés) a été jugé « dépassé », surtout en mode nuit. Toujours vérifier les deux modes.
+- Encres (`--g0` à `--g3`) : turquoise-bleu sans client, puis violet, rose, vert selon l'ordre d'arrivée des clients (`encres`). Orange hachuré : absence. Mode sombre automatique.
 - PDF : `Feuille.dessiner()` rend une liste de rectangles, cadres, traits et textes ; le PDF et l'aperçu (SVG) viennent de cette même liste. Une page A4 pour la semaine, la suite si besoin,
   puis une page par jour (`pageJour`, la journée à gauche, la liste à droite). Choix à trois boutons dans « Ma semaine » : Les deux / Récap semaine / Détail des jours (`profil.pdf`, "tout" par défaut).
   Remplacé un temps par une case à cocher, **redemandé par l'utilisateur** : ne plus l'enlever.

@@ -129,7 +129,7 @@ function recapMois(m) {
   const js = Object.keys(etat.jours).filter(j => j.startsWith(m)), travail = js.filter(totalJour).length, abse = js.filter(j => abs(j)).length;
   return { total: js.reduce((s, j) => s + totalJour(j), 0), texte: [travail && travail + (travail > 1 ? " jours travaillés" : " jour travaillé"), abse && abse + (abse > 1 ? " absences" : " absence")].filter(Boolean).join(", ") || "rien de saisi" };
 }
-const encre = l => l ? (Math.max(0, etat.encres.indexOf(l)) + 1) % 4 : 0; // sans client : bleu ; puis rouge, vert, noir
+const encre = l => l ? (Math.max(0, etat.encres.indexOf(l)) + 1) % 4 : 0; // sans client : turquoise ; puis violet, rose, vert
 const QUAND = { jour: "toute la journée", matin: "le matin", am: "l'après-midi" };
 const texteAbs = a => a.m + (a.q ? ", " + QUAND[a.q] : "");
 function mettre(k, b, a = abs(k)) {
@@ -184,10 +184,13 @@ function segments(b, a, z, c, o = {}) {
   let i = out.findIndex(s => s[2] === 60); if (i < 0) i = out.reduce((m, s, n) => s[2] > out[m][2] ? n : m, 0);
   const lignes = o.textes || [b.l, bornes(b)].filter(Boolean), t = {};
   if (lignes.length > 1 && out[i + 1]?.[2] === 60) { t[i] = lignes[0]; t[i + 1] = lignes[1]; } else t[i] = lignes.join(", ");
+  // coins arrondis : ceux du bloc, y compris quand il commence ou finit au milieu d'une heure
+  const der = out.length - 1, tard = out[0][1] > 0, tot = out[der][1] + out[der][2] < 60;
+  const coins = n => (n === 0 ? " deb hg hd" : "") + (n === der ? " fin bg bd" : "") + (n === 1 && tard ? " hg" : "") + (n === der - 1 && tot ? " bd" : "");
   return out.map(([h, x, w], n) => el(b.id && !n ? "button" : "div", {
-    className: "seg " + (c || "") + (n ? "" : " deb") + (n === out.length - 1 ? " fin" : "") + (t[n] ? " texte" : ""), textContent: t[n] || "",
+    className: "seg " + (c || "") + coins(n) + (t[n] ? " texte" : ""), textContent: t[n] || "",
     ...(b.id && !n ? { type: "button", "aria-label": bornes(b) + ", " + duree(b.f - b.d) + (b.l ? ", " + b.l : "") + ". Modifier", onclick: e => { if (!e.detail) ouvrirBloc(b); } } : { "aria-hidden": "true" }),
-    style: { left: x / .6 + "%", width: w / .6 + "%", top: `calc(var(--rh)*${h - a})`, "--c": `var(--e${encre(b.l)})`, "--i": n },
+    style: { left: x / .6 + "%", width: w / .6 + "%", top: `calc(var(--rh)*${h - a})`, "--c": `var(--g${encre(b.l)})`, "--x": x / 15, "--i": n },
   }));
 }
 
@@ -238,7 +241,7 @@ function lieuxRecents() {
   for (const k of Object.keys(etat.jours).sort().reverse()) { for (const b of blocs(k).slice().reverse()) if (b.l) vus.add(b.l); if (vus.size >= 12) break; }
   return [...vus];
 }
-const puce = (t, actif, f, e) => el("button", { type: "button", className: "puce", textContent: t, "aria-pressed": String(!!actif), onclick: f, style: e == null ? {} : { "--c": `var(--e${e})` } });
+const puce = (t, actif, f, e) => el("button", { type: "button", className: "puce", textContent: t, "aria-pressed": String(!!actif), onclick: f, style: e == null ? {} : { "--c": `var(--e${e})`, "--d": `var(--g${e})` } });
 
 function afficherJour() {
   const k = ui.jour, a = abs(k), f = ferie(k), z = $("absence");
@@ -485,7 +488,7 @@ champsType("aType", []);
 function dessinerAffiche() {
   const t = $("aType").lire(); if (!t) return;
   let a = Math.max(0, Math.floor(t[0][0] / 60) - 1), z = Math.ceil(t.at(-1)[1] / 60) + 1, i = 0; z = Math.max(z, a + 11);
-  const c = []; for (let h = a; h < z; h++) { c.push(el("span", { textContent: (h - a) % 2 ? "" : h % 24 + "h" })); for (let q = 0; q < 4; q++) { const m = h * 60 + q * 15, p = t.some(([d, f]) => m >= d && m < f); c.push(el("i", p ? { className: "plein0", style: { "--i": i++ } } : {})); } }
+  const c = []; for (let h = a; h < z; h++) { c.push(el("span", { textContent: (h - a) % 2 ? "" : h % 24 + "h" })); for (let q = 0; q < 4; q++) { const m = h * 60 + q * 15, p = t.some(([d, f]) => m >= d && m < f); c.push(el("i", p ? { className: "plein0", style: { "--i": i++, "--x": q } } : {})); } }
   $("aGrille").replaceChildren(...c);
 }
 dessinerAffiche(); $("aType").addEventListener("change", () => { $("aGrille").classList.add("pose"); dessinerAffiche(); });

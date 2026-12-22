@@ -6,15 +6,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Quart d'heure</title>
 <meta name="description" content="Tes heures de travail, une case par quart d'heure, et le PDF de la semaine.">
-<meta name="theme-color" content="#f4f7ff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#11172e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#d8f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a2c30" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Quart d'heure">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/manrope-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="lib/jspdf-4.2.1.umd.min.js" defer></script>
 <script src="feuille.js" defer></script>
@@ -46,12 +46,14 @@
   </section>
 
   <section id="vueSemaine" aria-label="Semaine" hidden>
+    <div id="defileSem">
     <div class="bilan"><div id="bilanTotal"></div><div id="bilanDetail"></div></div>
     <div id="mois"></div>
     <label class="prevu">Heures prévues cette semaine <select id="prevu"></select></label>
     <p id="etatEnvoi" role="status"></p>
     <div id="choixPdf" role="group" aria-label="Pages du PDF"><button type="button" data-v="tout">Les deux</button><button type="button" data-v="semaine">Récap semaine</button><button type="button" data-v="jours">Détail des jours</button></div>
     <div id="pages"></div>
+    </div>
     <div class="exporter">
       <button type="button" class="plein" id="envoyer">Envoyer le PDF</button>
       <button type="button" class="trait" id="enregistrer">Enregistrer</button>
