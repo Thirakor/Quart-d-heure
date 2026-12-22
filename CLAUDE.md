@@ -1,7 +1,9 @@
 # Quart d'heure — notes pour reprendre le travail
 
 Feuilles d'heures neutres (aucune entreprise en particulier), à proposer en test à des gens de métiers différents.
-Née d'une copie de `Thirakor/Mes-heures-Allin` (déc. 2026) dont on a retiré tout ce qui était propre à Allin :
+**Refaite de zéro le 22 déc. 2026** (l'ancienne version reste dans l'historique git, avant ce changement). Demande de l'utilisateur : juste des heures, saisies tous les jours,
+un PDF chaque semaine, une sauvegarde sur le téléphone. Ne pas rajouter de fonctions sans demande.
+La première version était née d'une copie de `Thirakor/Mes-heures-Allin` (déc. 2026) dont on a retiré tout ce qui était propre à Allin :
 logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format de la feuille papier Allin, « OT », vendredi 16h20.
 **Ne rien remettre qui fasse reconnaître une entreprise** (un test le vérifie).
 
@@ -14,58 +16,30 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - Lancer les tests avant de pousser ; vérifier le rendu du PDF (aperçu ou PDF exporté) quand on y touche.
 
 ## Fichiers
-- `index.html` : toute l'appli (HTML + CSS + JS). Données dans `localStorage` (`quart-d-heure-v1`), rappels dans `quart-d-heure-rappels`.
-- `sw.js` : hors ligne (réseau d'abord, copie gardée au bout de 3 s). `installer.html` : fiche d'installation.
-- `lib/` : jsPDF 2.5.1 (listé dans `.github/securite/bibliotheques.txt`). `fonts/` : Manrope + JetBrains Mono (OFL).
+- `index.html` (page), `style.css`, `app.js` (données, écrans), `feuille.js` (PDF et aperçu), `installer.html` (fiche d'installation).
+- `sw.js` : hors ligne (réseau d'abord, copie gardée au bout de 3 s). Tout nouveau fichier est à ajouter dans `SHELL`.
+- `lib/` : jsPDF 2.5.1 (listé dans `.github/securite/bibliotheques.txt`). `fonts/` : Bricolage Grotesque (OFL).
 
-## Données (`localStorage`, une clé par élément)
-- `profil` : prenom, nom, entreprise (facultatif, imprimée), matricule (facultatif), journee {start,end}, midi {start,end},
-  hebdo (minutes prévues par semaine, 0 = pas d'objectif), jours (1 = lundi … 7 = dimanche), mode ("clients" | "lieu", absent = clients).
-- `s_AAAA-MM-JJ` (lundi) : {hebdo} heures prévues de cette semaine seulement (gardé seulement s'il diffère du profil, `hebdoSem`).
-- `j_AAAA-MM-JJ` : une journée. `tasks` [{id,start,end,client,ref,desc,traj (minutes),hs (minutes d'heures sup, comprises dans le temps)}],
-  `midi` (absent = pause du profil, null = retirée), `absence` (motif), `absDuree` ("jour" | "matin" | "am" | "heures"), `absDe`, `absA`, `ferieTravail`.
+## Données (`localStorage`, clé `quart-d-heure-v2`)
+- `{ v, profil:{nom, entreprise, type:[[début,fin],…], hebdo}, jours:{AAAA-MM-JJ:{b:[{id,d,f,l,n}], abs:{m,q}}}, prevu:{lundi:minutes}, envois:{lundi:{le,sig}}, encres:[lieux] }`
+- Heures en minutes depuis minuit ; après minuit, elles dépassent 1440 et comptent sur le jour où la nuit a commencé (un morceau après la pause peut même *commencer* après 1440).
+- `l` = client ou lieu, `n` = note, `abs.q` = "jour" | "matin" | "am" | "". `sig` : empreinte de la semaine, pour dire « modifiée depuis l'envoi ».
+- `nettoyer()` vérifie tout ce qui est lu (téléphone ou fichier). `depuisV1()` reprend la première version (`quart-d-heure-v1`, jamais effacée) et ses sauvegardes : ne pas l'enlever.
+- Toute modification passe par `changer()` (enregistre, et propose « Annuler »).
 
 ## Choix faits (et pourquoi)
-- Design « turquoise lagon » (choisi parmi 3 teintes, déc. 2026) : fond liquide (3 taches floues qui dérivent lentement), cartes et barres en verre dépoli,
-  dégradé turquoise → bleu (`--a1` #12b5a5, `--a2` #3d7bff) pour les actions et les totaux, corail pour les heures sup, ambre hachuré pour les absences.
-  Manrope pour le texte, JetBrains Mono pour les heures. Mode sombre automatique. Logo : carré dégradé, cadran blanc avec un quart rempli (symbole `#qlogo`).
-- Barre du bas : Semaine, Aperçu (aperçu du PDF dessiné sur la page), Envoyer (menu de partage du téléphone avec le PDF), Profil.
-- Pause midi du profil ajoutée toute seule dès qu'il y a une intervention ; modifiable / retirable jour par jour.
-- Heures sup de la semaine : calculées (total moins heures prévues du profil), même chiffre à l'écran et sur le PDF (`weekStats().hs`).
-  Le « dont heures sup » d'une intervention est facultatif (repère, non recopié par « Recopier la veille ») ; s'il dépasse le calcul, c'est lui qui compte.
-- Nuit : une fin « avant » le début passe minuit (`plage`, `finM`), 14 h au maximum (au-delà = erreur de saisie). La nuit compte entièrement sur le jour
-  où elle commence ; chevauchement avec la veille / le lendemain refusé (`voisin`). La pause peut tomber après minuit (`midiPlage`).
-- Avis des testeurs : bouton sous la journée, envoyé directement dans la base (`qdh_avis`, voir plus bas) ; si ça échoue, menu de partage. Aucune adresse dans le code, aucune heure jointe.
-- iPhone : Safari et l'icône de l'écran d'accueil n'ont pas la même mémoire (vérifié par l'utilisateur le 18 déc. 2026). À la 1re ouverture hors icône, l'installation est donc proposée avant le profil (`iosAvant`) ; ceux qui ont déjà saisi dans Safari passent par une sauvegarde, reprise sur l'accueil (« J'ai déjà une sauvegarde »).
-- 1re ouverture : nom, prénom, horaires, et deux questions jamais cochées d'avance : « Où tu travailles ? » (chez des clients / toujours au même endroit)
-  et « Tes heures chaque semaine ? » (toujours pareil → heures prévues / ça change → pas d'objectif). Le reste est replié (`#pPlus`).
-- « Toujours au même endroit » (née d'une infirmière en EHPAD, déc. 2026) : pas de client, référence ni trajet, à l'écran comme sur le PDF ;
-  on saisit des « plages horaires » avec une note facultative (`LIEU`, `nomT`, `titreT`, `sousT`). Pas de liste de métiers : impossible de tous les prévoir.
-- Heures prévues d'une semaine : toucher « / 35h » (ou le lien « Indiquer les heures prévues ») ouvre la feuille `hebdoForm`. Compteur jamais coché d'avance : la question vient après la 1re intervention.
-- Écran Semaine : la saisie d'abord (« Ajouter » visible sans défiler, un test le vérifie) ; bandeaux d'installation et de compteur sous la journée.
-- Heure de fin du profil proposée pour la 1re intervention du jour, sauf si le dernier jour saisi compte plusieurs interventions (`finHabituelle`).
-- Récap du mois : carte sous la journée, seulement la semaine où le mois se termine, du 1er au dernier jour. Sans heures sup (elles se comptent à la semaine).
-- `VERSION` à changer avec `CACHE` **à chaque mise en ligne** :
-  l'appli compare sa `VERSION` à celle du site et propose « Mettre à jour ».
-- Absence : motif + Journée / Matin / Après-midi / Heures ; horaires tirés de la journée type et de la pause midi du profil. Non comptée dans le total.
-  Une couleur par motif (`absCoul`) : congé ambre, repos violet, RTT vert, récup rose, maladie gris, formation brique ; un autre motif reçoit une couleur fixe tirée de son nom. Même couleur à l'écran et sur le PDF.
-- « Recopier la veille » reprend le dernier jour saisi, interventions **ou absence** (congé, repos…), s'il est dans les 7 jours.
-- Une intervention qui chevauche une autre est découpée autour d'elle. Jours fériés calculés (non imprimés sauf « J'ai travaillé ce jour »).
-- Une référence déjà saisie remet son client et sa description ; les clients déjà saisis sont proposés.
-- PDF (`/*PDF-START*/`) : page 1 récap de la semaine (continue sur une page « (suite) » si besoin), puis une page « détail du jour » par jour avec la grille au quart d'heure
-  (7h → 19h au moins, élargie si besoin). Couleurs claires pour imprimer en noir et blanc. Police Helvetica (celle de jsPDF).
-  Format au choix de l'utilisateur (`profil.pdf` : "tout" | "semaine" | "jours", par défaut "tout"), dans l'aperçu et dans la feuille « Envoyer » ;
-  fichier `…_recap.pdf` ou `…_detail.pdf` quand on n'imprime qu'une partie.
-  L'aperçu redessine le même PDF sur un canvas (`canvasDoc` : chaque fonction jsPDF utilisée doit y exister).
-- Animations : barres qui poussent, totaux qui défilent, semaine qui glisse, interventions en cascade, la nouvelle s'allume,
-  glisser du doigt (semaine / jour), formulaires en feuille qui monte du bas (toucher le fond ou tirer vers le bas = Annuler). Coupées si le téléphone demande moins d'animations.
+- Idée centrale : une feuille quadrillée, 1 ligne = 1 heure, 4 cases = 4 quarts d'heure, remplie au doigt (glisser, ou toucher la première puis la dernière case).
+  Tirer le bord d'une plage la rallonge / raccourcit ; la toucher l'ouvre. « Saisir les heures » fait la même chose par formulaire (précision, accessibilité).
+- **Pas de notion de pause** : la pause, c'est le blanc entre deux plages.
+- Un appui seul n'enregistre rien (évite les erreurs de poche). On ne passe jamais par-dessus des heures déjà prises, y compris la veille / le lendemain (`occupe`).
+- La feuille ne doit pas bouger pendant qu'on glisse (un test le vérifie) : la barre d'actions a une hauteur fixe.
+- Couleurs du stylo 4 couleurs : bleu sans client, puis rouge, vert, noir selon l'ordre d'arrivée des clients (`encres`). Orange seulement pour « aujourd'hui » et les rappels. Hachures vertes : absence. Mode sombre automatique.
+- PDF : `Feuille.dessiner()` rend une liste de rectangles, traits et textes ; le PDF et l'aperçu (SVG) viennent de cette même liste. Une page A4, la suite si besoin.
+- iPhone : Safari et l'icône de l'écran d'accueil n'ont pas la même mémoire, donc l'installation est proposée avant la première saisie.
+- Heures sup = total moins heures prévues (réglages, ou semaine par semaine dans « Ma semaine »). Absences non comptées. Jours fériés affichés, calculés.
 
-## Compteur de testeurs (Supabase, projet « Bases pannes Valtra » : le forfait gratuit est limité à 2 projets)
-- Tout est dans le schéma `quart_d_heure` (non exposé) : table `presences` (une ligne par téléphone et par jour), vue `suivi` (les chiffres en une ligne).
-  Pour les chiffres : `select * from quart_d_heure.suivi;` (éditeur SQL de Supabase, ou Claude).
-- Avis : table `avis`, fonction `qdh_avis`, créées par `supabase/avis.sql` (exécuté le 18 déc. 2026). Pour les lire : `select * from quart_d_heure.avis order by recu desc;`
-- Le compteur n'appelle que deux fonctions : `qdh_passage` et `qdh_oublier`. **Ne jamais y ajouter nom, client, heures ni quoi que ce soit d'autre** sans changer le texte montré à l'utilisateur.
-- Choix dans `quart-d-heure-compteur` (`ok`, `id`, `jour`, `oublier`), pas dans la sauvegarde. Rien n'est envoyé avant un choix, ni hors de thirakor.github.io.
+## Ancien compteur de testeurs et avis (Supabase)
+- L'appli n'envoie plus rien (la page l'interdit : `connect-src 'self'`). Le schéma `quart_d_heure` (projet « Bases pannes Valtra ») et `supabase/avis.sql` existent toujours ; ne rien supprimer sans demander.
 
 ## Tests
 ```
@@ -73,6 +47,3 @@ cd tests && npm ci && npx playwright test
 ```
 (Dans une session Claude en ligne : `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test --trace off`.)
 Le robot sert les fichiers du dépôt, fixe la date au mardi 10 mars 2026, et n'envoie rien sur Internet.
-
-## Reste à faire / idées
-- Rien en attente.
