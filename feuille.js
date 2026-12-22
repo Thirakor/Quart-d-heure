@@ -33,7 +33,7 @@ const Feuille = (() => {
 
   const couper = (t, w, taille, gras) => { t = net(t); if (largeur(t, taille, gras) <= w) return t; while (t.length > 1 && largeur(t + "...", taille, gras) > w) t = t.slice(0, -1); return t.trimEnd() + "..."; };
 
-  /* d : { nom, entreprise, semaine, dates, detail:[[titre, valeur]], de, a (heures affichées), edite, parJour,
+  /* d : { nom, entreprise, semaine, dates, detail:[[titre, valeur]], de, a (heures affichées), edite, pdf ("tout", "semaine" ou "jours"),
            jours:[{nom, date, an, total, pause, info, absence, absApres (après les heures), absPlages:[[d,f]], blocs:[{d,f,quand,duree,lieu,note}]}] } */
   function dessiner(d) {
     const pages = [], D = L - M, LIM = 250; let p, y;
@@ -109,7 +109,8 @@ const Feuille = (() => {
       if (j.absence && y + 14 <= LIM) { cadre(x, y, w, 13, null, BORD); titre("Absence", x + 3, y + 4.5); texte(couper(j.absence, w - 6, 9, true), x + 3, y + 10, 9, { g: 1 }); y += 17; }
       if (y + 26 <= LIM) { cadre(x, y, w, 26, null, BORD); titre("Remarques", x + 3, y + 4.5); }
     };
-    if (d.parJour) jours.forEach(pageJour);
+    if (d.pdf === "jours" && jours.length) pages.length = 0; // le détail des jours seul
+    if (d.pdf !== "semaine") jours.forEach(pageJour);
     pages.forEach((q, i) => { p = q; texte((pages.length > 1 ? "Page " + (i + 1) + " sur " + pages.length + ", " : "") + "éditée le " + d.edite, D, 284, 7, { a: "right", c: GRIS }); });
     return pages;
   }

@@ -50,7 +50,7 @@
     <div id="mois"></div>
     <label class="prevu">Heures prévues cette semaine <select id="prevu"></select></label>
     <p id="etatEnvoi" role="status"></p>
-    <label class="coche"><input type="checkbox" id="parJour"> Ajouter une page par jour</label>
+    <div class="choix" id="choixPdf" role="group" aria-label="Pages du PDF"><button type="button" data-v="tout">Les deux</button><button type="button" data-v="semaine">Récap semaine</button><button type="button" data-v="jours">Détail des jours</button></div>
     <div id="pages"></div>
     <div class="exporter">
       <button type="button" class="plein" id="envoyer">Envoyer le PDF</button>

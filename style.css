@@ -105,6 +105,9 @@ a{color:var(--e0)}
 #bilanTotal{font-size:46px;font-weight:780;letter-spacing:-.04em;line-height:1;color:var(--e0)}
 #bilanDetail{font-weight:600}
 #bilanDetail .sup{color:var(--e1)}
+.choix{display:flex;gap:3px;padding:3px;margin:8px 0;background:var(--creux);border-radius:8px}
+.choix button{flex:1 1 auto;min-height:44px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--texte);font-weight:600;font-size:15px;white-space:nowrap}
+.choix [aria-pressed=true]{background:var(--e0);color:var(--sur)}
 #mois{display:grid;gap:4px}
 #mois p{display:flex;align-items:baseline;gap:10px;padding:9px 12px;background:var(--creux);border-radius:6px}
 #mois b{font-size:20px;font-weight:750;letter-spacing:-.02em;margin-left:auto;white-space:nowrap}

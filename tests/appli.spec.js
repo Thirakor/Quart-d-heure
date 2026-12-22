@@ -6,7 +6,7 @@ test.describe.configure({ mode: "parallel" });
 
 const RACINE = path.join(__dirname, ".."), ADRESSE = "http://appli.test/", V2 = "quart-d-heure-v2", V1 = "quart-d-heure-v1";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2" };
-const PROFIL = { nom: "Jean Dupont", entreprise: "", type: [[480, 720], [780, 1020]], hebdo: 2100, parJour: true };
+const PROFIL = { nom: "Jean Dupont", entreprise: "", type: [[480, 720], [780, 1020]], hebdo: 2100, pdf: "tout" };
 const MARDI = "2026-03-10";
 const P = (d, f, l = "", n = "") => ({ d: d * 60, f: f * 60, l, n });
 
@@ -50,7 +50,7 @@ test("1re ouverture : nom et journée habituelle, puis la feuille", async ({ pag
   await page.fill("#aNom", "Léa Petit");
   await page.click("text=Commencer");
   await expect(page.locator("#jourNom")).toHaveText("Mardi 10 mars");
-  expect((await stock(page)).profil).toEqual({ nom: "Léa Petit", entreprise: "", type: [[480, 720], [780, 1020]], hebdo: 0, parJour: true });
+  expect((await stock(page)).profil).toEqual({ nom: "Léa Petit", entreprise: "", type: [[480, 720], [780, 1020]], hebdo: 0, pdf: "tout" });
   await page.reload();
   await expect(page.locator("#jourNom")).toBeVisible();
   expect(erreurs).toEqual([]); expect(sorties).toEqual([]);
@@ -265,10 +265,30 @@ test("PDF : une page par jour, et on peut s'en passer", async ({ page }) => {
   expect(sem).toEqual(expect.arrayContaining(["Mardi", "8h à 9h30", "Garage", "Vidange", "22h à 2h", "Total mardi", "5h30", "Congé, toute la journée"]));
   expect(sem).not.toContain("Lundi"); // seulement les jours remplis
   expect(jour).toEqual(expect.arrayContaining(["Mardi 10 mars 2026", "5h30", "8h à 9h30", "Garage", "Vidange", "22h à 2h", "Page 2 sur 3, éditée le 10 mars 2026"]));
-  await page.uncheck("#parJour");
+  const titres = () => page.evaluate(() => Feuille.dessiner(donneesFeuille(ui.jour)).map(o => o.find(x => x.k === "t").t));
+  const enregistrer = async () => (await Promise.all([page.waitForEvent("download"), page.click("#enregistrer")]))[0].suggestedFilename();
+  await page.click("text=Récap semaine");
   await expect(page.locator("#pages svg")).toHaveCount(1);
+  expect(await titres()).toEqual(["Semaine 11"]);
+  expect(await enregistrer()).toMatch(/-recap\.pdf$/);
+  await page.click("text=Détail des jours");
+  await expect(page.locator("#pages svg")).toHaveCount(2);
+  expect(await titres()).toEqual(["Mardi 10 mars 2026", "Jeudi 12 mars 2026"]);
+  expect(await enregistrer()).toMatch(/-detail\.pdf$/);
   await page.reload(); await page.click("#ongletSemaine");
-  await expect(page.locator("#pages svg")).toHaveCount(1); // choix retenu
+  await expect(page.locator("#choixPdf [aria-pressed=true]")).toHaveText("Détail des jours"); // choix retenu
+  await page.click("#semPlus");
+  await expect(page.locator("#pages svg")).toHaveCount(1); // semaine vide : la feuille reste visible
+  await page.click("text=Les deux"); await page.click("#semMoins");
+  await expect(page.locator("#pages svg")).toHaveCount(3);
+});
+
+test("choix des pages du PDF : repris de la première version et de l'ancienne case à cocher", async ({ page }) => {
+  await ouvrir(page);
+  expect(await page.evaluate(() => [
+    depuisV1({ profil: { nom: "A", pdf: "jours" } }), depuisV1({ profil: { nom: "A", pdf: "semaine" } }), depuisV1({ profil: { nom: "A" } }),
+    { profil: { nom: "A", parJour: false } }, { profil: { nom: "A", parJour: true } }, { profil: { nom: "A", pdf: "n'importe" } },
+  ].map(o => nettoyer(o).profil.pdf))).toEqual(["jours", "semaine", "tout", "semaine", "tout", "tout"]);
 });
 
 test("récap du mois : du 1er au dernier jour, et les deux mois d'une semaine à cheval", async ({ page }) => {

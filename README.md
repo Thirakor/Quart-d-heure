@@ -4,7 +4,7 @@ Une appli toute simple pour noter ses **heures de travail** chaque jour et envoy
 La journée est une feuille quadrillée : **une case = un quart d'heure**, on la remplit au doigt. La pause, c'est ce qu'on laisse blanc.
 
 - Pas de compte. Tout reste **sur le téléphone** : la page ne peut rien envoyer ailleurs (`Content-Security-Policy`).
-- Le PDF de la semaine (jours, heures, clients ou lieux, absences, heures sup, signatures) s'envoie ou s'enregistre depuis « Ma semaine », avec une page par jour si on veut.
+- Le PDF de la semaine (jours, heures, clients ou lieux, absences, heures sup, signatures) s'envoie ou s'enregistre depuis « Ma semaine », au choix : le récap de la semaine, le détail des jours, ou les deux.
 - Récap du mois dans « Ma semaine ».
 - Sauvegarde et reprise par fichier dans les réglages (les sauvegardes de la première version marchent aussi).
 - S'installe sur l'écran d'accueil et marche sans réseau. **À installer sur iPhone**, sinon Safari peut effacer les heures au bout de quelques semaines.

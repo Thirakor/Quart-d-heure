@@ -41,7 +41,7 @@ function ferie(k) {
 }
 
 /* ---------- données : uniquement sur ce téléphone ---------- */
-/* etat : { v:2, profil:{nom, entreprise, type:[[d,f],…], hebdo}, jours:{AAAA-MM-JJ:{b:[{id,d,f,l,n}], abs:{m,q}}}, prevu:{lundi:minutes}, envois:{lundi:{le,sig}}, encres:[lieux] } */
+/* etat : { v:2, profil:{nom, entreprise, type:[[d,f],…], hebdo, pdf:"tout"|"semaine"|"jours"}, jours:{AAAA-MM-JJ:{b:[{id,d,f,l,n}], abs:{m,q}}}, prevu:{lundi:minutes}, envois:{lundi:{le,sig}}, encres:[lieux] } */
 const VIDE = () => ({ v: 2, profil: null, jours: {}, prevu: {}, envois: {}, encres: [] });
 const idNeuf = () => Math.random().toString(36).slice(2, 10);
 const estJour = k => /^\d{4}-\d\d-\d\d$/.test(k) && cle(date(k)) === k;
@@ -51,9 +51,11 @@ const objet = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
 const typeValide = t => (Array.isArray(t) ? t : []).filter(Array.isArray).map(([d, f]) => [quart(d), quart(f)]).filter(([d, f]) => d >= 0 && f > d && f <= MAX).slice(0, 2);
 
 // Ne garde que ce qui est correct : sert à la lecture du téléphone comme à la reprise d'un fichier.
+// pages du PDF : le récap et les jours, ou l'un des deux (parJour : ancienne case à cocher, déc. 2026)
+const choixPdf = (v, parJour) => ["tout", "semaine", "jours"].includes(v) ? v : parJour === false ? "semaine" : "tout";
 function nettoyer(o) {
   o = objet(o); const e = VIDE(), p = objet(o.profil);
-  if (txt(p.nom, 60)) e.profil = { nom: txt(p.nom, 60), entreprise: txt(p.entreprise, 60), type: typeValide(p.type), hebdo: quart(p.hebdo) > 0 ? Math.min(quart(p.hebdo), 6000) : 0, parJour: p.parJour !== false };
+  if (txt(p.nom, 60)) e.profil = { nom: txt(p.nom, 60), entreprise: txt(p.entreprise, 60), type: typeValide(p.type), hebdo: quart(p.hebdo) > 0 ? Math.min(quart(p.hebdo), 6000) : 0, pdf: choixPdf(p.pdf, p.parJour) };
   for (const [k, j] of Object.entries(objet(o.jours))) {
     if (!estJour(k)) continue;
     const b = [];
@@ -87,7 +89,7 @@ function depuisV1(docs) {
     if (!(a < f && b > d)) { a += JOUR; b += JOUR; }
     return a < f && b > d ? [[d, a], [b, f]].filter(([x, y]) => y > x) : [[d, f]];
   };
-  const o = { profil: docs.profil ? { nom: [p.prenom, p.nom].filter(Boolean).join(" "), entreprise: p.entreprise, type: sans(plage(p.journee?.start, p.journee?.end), p.midi), hebdo: p.hebdo, parJour: p.pdf !== "semaine" } : null, jours: {}, prevu: {} };
+  const o = { profil: docs.profil ? { nom: [p.prenom, p.nom].filter(Boolean).join(" "), entreprise: p.entreprise, type: sans(plage(p.journee?.start, p.journee?.end), p.midi), hebdo: p.hebdo, pdf: p.pdf } : null, jours: {}, prevu: {} };
   for (const [k, v] of Object.entries(docs)) {
     const j = k.slice(2), x = objet(v);
     if (k.startsWith("s_") && typeof x.hebdo === "number") o.prevu[j] = x.hebdo;
@@ -308,7 +310,7 @@ function donneesFeuille(k) {
   // où dessiner l'absence sur la page du jour : la journée habituelle, ou sa première / deuxième partie, là où rien n'est saisi
   const absPlages = j => { const q = abs(j)?.q, t = q === "jour" ? type : q && type.length > 1 ? [type[q === "matin" ? 0 : 1]] : []; return t.flatMap(([d, f]) => libres(j, d, f)).filter(([d, f]) => d >= Math.min(7, Math.floor(a / 60)) * 60 && f <= Math.max(19, Math.ceil(z / 60)) * 60); };
   return {
-    nom: etat.profil.nom, entreprise: etat.profil.entreprise, semaine: "Semaine " + numSemaine(k), dates: "du " + datesSemaine(k, true), parJour: etat.profil.parJour, edite: fmt(aujourdhui(), { day: "numeric", month: "long", year: "numeric" }).replace(/^1 /, "1er "),
+    nom: etat.profil.nom, entreprise: etat.profil.entreprise, semaine: "Semaine " + numSemaine(k), dates: "du " + datesSemaine(k, true), pdf: etat.profil.pdf, edite: fmt(aujourdhui(), { day: "numeric", month: "long", year: "numeric" }).replace(/^1 /, "1er "),
     de: Math.min(7, Math.floor(a / 60)), a: Math.max(19, Math.ceil(z / 60)),
     detail: [["Total de la semaine", duree(tot)], ...(p ? [["Heures prévues", duree(p)], ["Heures sup", tot > p ? duree(tot - p) : "0h"]] : []), ["Absences", String(nbAbs)]],
     jours: js.map(j => {
@@ -324,14 +326,14 @@ function afficherSemaine() {
   $("bilanTotal").textContent = duree(t);
   $("bilanDetail").replaceChildren(p ? t > p ? el("span", { className: "sup", textContent: "dont " + duree(t - p) + " sup" }) : t === p ? "pile les heures prévues" : "sur " + duree(p) : "");
   $("mois").replaceChildren(...[...new Set(semaine(k).map(j => j.slice(0, 7)))].map(m => { const r = recapMois(m); return el("p", {}, maj(fmt(m + "-01", { month: "long" })), el("span", { textContent: r.texte }), el("b", { textContent: duree(r.total) })); }));
-  $("parJour").checked = etat.profil.parJour;
+  for (const b of $("choixPdf").children) b.setAttribute("aria-pressed", String(b.dataset.v === etat.profil.pdf));
   remplirHebdo($("prevu"), p);
   const e = $("etatEnvoi"), jour = env && fmt(env.le, { day: "numeric", month: "long" }), change = env && env.sig !== empreinte(k);
   e.replaceChildren(el("span", { textContent: !env ? (t ? "Pas encore envoyée" : "Rien de saisi cette semaine") : change ? "Modifiée depuis l'envoi du " + jour + " : à renvoyer" : "Envoyée ou enregistrée le " + jour }),
     ...(!env && t ? [bouton("Déjà envoyée", "lien", () => changer(() => { etat.envois[l] = { le: aujourdhui(), sig: empreinte(k) }; }, "Semaine marquée comme envoyée"))] : []));
   $("pages").replaceChildren(...Feuille.apercu(donneesFeuille(k)).map(s => el("button", { type: "button", "aria-label": "Agrandir la feuille", onclick: () => { $("grand").replaceChildren(...Feuille.apercu(donneesFeuille(ui.jour))); $("dPage").showModal(); } }, s)));
 }
-$("parJour").onchange = e => changer(() => { etat.profil.parJour = e.target.checked; });
+for (const b of $("choixPdf").children) b.onclick = () => changer(() => { etat.profil.pdf = b.dataset.v; });
 $("prevu").onchange = e => changer(() => { const v = +e.target.value, l = lundi(ui.jour); if (v === etat.profil.hebdo) delete etat.prevu[l]; else etat.prevu[l] = v; });
 
 const sansAccent = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -342,7 +344,7 @@ async function sortir(partager) {
   const k = ui.jour, l = lundi(k);
   if (!semaine(k).some(j => etat.jours[j])) return message("Rien à envoyer : cette semaine est vide.");
   let f;
-  try { f = new File([Feuille.pdf(donneesFeuille(k))], ["Heures", l.slice(0, 4), "semaine", numSemaine(k), sansAccent(etat.profil.nom)].filter(Boolean).join("-") + ".pdf", { type: "application/pdf" }); }
+  try { f = new File([Feuille.pdf(donneesFeuille(k))], ["Heures", l.slice(0, 4), "semaine", numSemaine(k), sansAccent(etat.profil.nom), { semaine: "recap", jours: "detail" }[etat.profil.pdf]].filter(Boolean).join("-") + ".pdf", { type: "application/pdf" }); }
   catch (e) { console.error(e); return message("Le PDF n'a pas pu être fait. Ferme l'appli, rouvre-la et réessaie."); }
   const sig = empreinte(k), partage = partager && navigator.canShare?.({ files: [f] });
   if (partage) { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name === "AbortError") return; telecharger(f); } } else telecharger(f);
@@ -490,7 +492,7 @@ dessinerAffiche(); $("aType").addEventListener("change", () => { $("aGrille").cl
 $("formAccueil").onsubmit = e => {
   e.preventDefault(); const type = $("aType").lire(), nom = txt($("aNom").value, 60);
   if (!nom || !type) return message(nom ? ERR_TYPE : "Indique ton nom : il est imprimé sur la feuille.");
-  changer(() => { etat.profil = { nom, entreprise: "", type, hebdo: 0, parJour: true }; }); scrollTo(0, 0); navigator.storage?.persist?.().catch(() => {});
+  changer(() => { etat.profil = { nom, entreprise: "", type, hebdo: 0, pdf: "tout" }; }); scrollTo(0, 0); navigator.storage?.persist?.().catch(() => {});
 };
 
 if (etat.profil && !lire(CLE)) garder(); // heures de la première version reprises ; l'original n'est pas effacé
