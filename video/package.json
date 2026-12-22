@@ -1,0 +1,9 @@
+{
+  "name": "quart-d-heure-film",
+  "private": true,
+  "description": "Le film de présentation de Quart d'heure (voir LISEZMOI.md)",
+  "scripts": {
+    "check": "npx --yes hyperframes@0.10.60 check",
+    "render": "npx --yes hyperframes@0.10.60 render --fps 60 --quality delivery --output renders/film.mp4"
+  }
+}

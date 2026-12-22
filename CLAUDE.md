@@ -17,6 +17,8 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - `index.html` : toute l'appli (HTML + CSS + JS). Données dans `localStorage` (`quart-d-heure-v1`), rappels dans `quart-d-heure-rappels`.
 - `sw.js` : hors ligne (réseau d'abord, copie gardée au bout de 3 s). `installer.html` : fiche d'installation.
 - `lib/` : jsPDF 2.5.1 (listé dans `.github/securite/bibliotheques.txt`). `fonts/` : Manrope + JetBrains Mono (OFL).
+- `video/` : le film de présentation (`quart-d-heure.mp4`, vertical, 20 s) et de quoi le refaire (`video/LISEZMOI.md`). Hors de l'appli :
+  rien à changer dans `sw.js` quand on y touche. Personnes et clients inventés.
 
 ## Données (`localStorage`, une clé par élément)
 - `profil` : prenom, nom, entreprise (facultatif, imprimée), matricule (facultatif), journee {start,end}, midi {start,end},

@@ -1,0 +1,101 @@
+/* Le film « Quart d'heure » : le décor autour des écrans de l'appli.
+   Ordre des feuilles : kit.css, brand.css, phone.css, appli.css (tiré du code de l'appli), puis celle-ci. */
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; src: url("fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url("fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Feuille Sans"; font-weight: 400; src: url("fonts/feuille-sans-regular.woff2") format("woff2"); }
+@font-face { font-family: "Feuille Sans"; font-weight: 700; src: url("fonts/feuille-sans-bold.woff2") format("woff2"); }
+
+/* les couleurs de l'appli, sous des noms que kColor() sait lire */
+:root {
+  --k-a1: #12b5a5; --k-a2: #3d7bff; --k-coral-1: #ff9a6b; --k-coral-2: #ff6b8b;
+  --k-ground: #eef2f9; --k-blob-1: #7ff0dc; --k-blob-2: #9cc2ff; --k-blob-3: #d6c4ff;
+  --k-dark: #070b16; --k-dark-ink: #eef3ff; --k-dark-muted: #9aa7c0; --k-dblob-1: #0d6e66; --k-dblob-2: #1d3f9c; --k-dblob-3: #4b2d86;
+  --k-page: #ffffff; --k-page-ink: #13203a; --k-kpi: #f2f7ff; --k-kpi-line: #cfe0ff; --k-kpi-label: #6b7a94; --k-kpi-num: #2563eb;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--k-ground); }
+#root { overflow: hidden; background: var(--k-ground); -webkit-font-smoothing: antialiased; }
+#root .titre, #promesse, #lien { margin: 0; }
+.plein { position: absolute; inset: 0; }
+
+/* fond liquide : trois taches qui dérivent (dégradés doux, sans flou à calculer) */
+.tache { position: absolute; border-radius: 50%; }
+#s1, #n1 { left: -620px; top: -420px; width: 1400px; height: 1400px; } #s2, #n2 { left: 330px; top: 420px; width: 1500px; height: 1500px; } #s3, #n3 { left: -480px; top: 1120px; width: 1300px; height: 1300px; }
+#s1 { --c: 127, 240, 220; } #s2 { --c: 156, 194, 255; } #s3 { --c: 214, 196, 255; } #n1 { --c: 13, 110, 102; } #n2 { --c: 29, 63, 156; } #n3 { --c: 75, 45, 134; }
+.tache { background: radial-gradient(closest-side, rgba(var(--c), .75), rgba(var(--c), .71) 25%, rgba(var(--c), .56) 45%, rgba(var(--c), .34) 60%, rgba(var(--c), .14) 76%, rgba(var(--c), .04) 90%, rgba(var(--c), 0)); }
+
+/* titres : Manrope 800 serrée, encre, calée à gauche */
+.titre { position: absolute; font: 800 100px/1 "Manrope", sans-serif; letter-spacing: -.035em; word-spacing: .05em; color: var(--k-ink); white-space: nowrap; }
+.titre b { font-weight: inherit; display: inline-block; }
+#q { left: 120px; top: 302px; font-size: 150px; line-height: .955; }
+#q .l { display: block; }
+#cadran { position: absolute; left: 260px; top: 1000px; width: 960px; height: 960px; }
+#cadran svg, #marque svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* le décor : téléphone, titres et feuille sont dans le même espace, une seule caméra */
+#cam { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 540px 960px; }
+.ph { left: 130px; top: 420px; }
+.ph .scr { font-family: "Manrope", sans-serif; background: var(--k-ground); }
+.sb-t { font-weight: 700; }
+#c1, #c2 { left: 173px; top: 168px; font-size: 108px; line-height: .98; }
+#c3 { left: 238px; top: 1140px; font-size: 111px; color: #fff; }
+
+/* l'écran de l'appli, à ses vraies mesures (362 points de large), agrandi à la taille du téléphone */
+#ecran { position: absolute; left: 0; top: 107.18px; width: 362px; height: 722px; transform: scale(2.143646); transform-origin: 0 0; }
+#ecran .vue { position: absolute; inset: 0 0 -2px; overflow: hidden; }
+#ecran .fondp { position: absolute; inset: 0; background: url("fonds/page.png") 0 0 / 100% 100%; }
+#ecran .wrap { position: absolute; left: 0; top: 65px; width: 362px; }
+#ecran header.top { background: url("fonds/entete.png") 0 0 / 100% 100%; }
+#week { background: url("fonds/semaine.png") 0 0 / 100% 100%; }
+#dayCard { background: url("fonds/jour.png") 0 0 / 100% 100%; }
+/* la barre du bas : sans flou à travers, donc un blanc presque plein */
+#dock { background: rgba(255, 255, 255, .93); }
+/* champs et listes : de simples boîtes, texte centré en hauteur comme un vrai champ */
+.app .inp, .app .liste { display: flex; align-items: center; position: relative; white-space: nowrap; }
+.app .inp .ph2 { color: #757575; }
+.app .fl-d { display: grid; place-items: center; width: 17.2px; height: 25.2px; } .app .fl-d svg { width: 15px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.app .wk-obj i { display: inline-block; width: 10.9px; } .app .wk-obj svg { width: 10.5px; height: 10.5px; fill: currentColor; vertical-align: -1px; }
+.app .halo { position: absolute; inset: -1px; border-radius: 16px; box-shadow: 0 0 0 2px var(--a1), 0 0 0 6px rgba(18, 181, 165, .18); }
+#ligneHalo { position: absolute; inset: -1px; border-radius: 18px; box-shadow: 0 0 0 4px rgba(18, 181, 165, .35); }
+/* barre de la semaine et vendredi : la couleur glisse dans son tube (pas de largeur ni de hauteur animée) */
+#ecran .sheet-bg { bottom: -2px; }
+#week .goal { position: relative; } #week .goal i { position: absolute; left: 0; top: 0; width: 100%; } #barreSup { background: linear-gradient(90deg, var(--a1), var(--a2), var(--coral2)) !important; }
+#tVe { height: 100% !important; }
+/* feuilles qui montent du bas : le haut et le bas s'écartent pour laisser passer les clients déjà connus */
+.app .sheet { overflow: visible; max-height: none; background: none; border-color: transparent; box-shadow: none; }
+.app .sheet .fondf { position: absolute; left: -1px; right: -1px; top: -1px; bottom: -60px; border-radius: 34px 34px 0 0; border: 1px solid var(--edge); border-bottom: 0; box-shadow: 0 -10px 40px rgba(8, 14, 30, .25); }
+#saisie .fondf { background: url("fonds/saisie.png") 0 0 / 100% 100%; } #envoi .fondf { background: url("fonds/envoyer.png") 0 0 / 100% 100%; }
+.app .sheet .bloc { position: relative; display: flex; flex-direction: column; gap: 12px; }
+#clSug { position: absolute; left: 0; right: 0; top: 100%; margin-top: 12px; }
+/* la roue des quarts d'heure, dans la case « Fin » */
+#roue { position: absolute; left: 0; top: 0; height: 40px; }
+#roue span { position: absolute; left: 0; top: 0; height: 40px; line-height: 40px; white-space: nowrap; }
+
+/* « +2h15 sup » décollé de l'écran */
+#sup { position: absolute; font: 800 58px/1 "Manrope", sans-serif; letter-spacing: -.03em; color: var(--k-ink); white-space: nowrap; padding: 22px 38px 25px; border-radius: 99px;
+  background: linear-gradient(135deg, var(--k-coral-1), var(--k-coral-2)); box-shadow: 0 2px 4px rgba(var(--k-shadow), .08), 0 24px 48px -20px rgba(var(--k-shadow), .45); }
+
+/* la feuille : la vraie page 1 et la vraie page du lundi, en SVG, derrière le téléphone */
+#feuille { position: absolute; left: 160px; top: -625px; width: 760px; height: 1074.86px; }
+.pg { position: absolute; inset: 0; background: var(--k-page); border-radius: 6px; box-shadow: 0 0 0 1px rgba(var(--k-shadow), .05), 0 30px 60px -30px rgba(var(--k-shadow), .35); }
+.pg svg { display: block; width: 100%; height: 100%; font-family: "Feuille Sans", sans-serif; }
+#pret { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.app .toast { left: 0; bottom: auto; transform: none; }
+
+/* la réponse, décollée de la page : même case, mêmes couleurs que sur la feuille */
+#reponse { position: absolute; width: 867px; height: 375px; border-radius: 60px; background: var(--k-kpi); border: 6px solid var(--k-kpi-line); font-family: "Feuille Sans", sans-serif; font-weight: 700; overflow: hidden;
+  box-shadow: 0 2px 4px rgba(var(--k-shadow), .08), 0 60px 110px -50px rgba(var(--k-shadow), .5); }
+#reponse small { position: absolute; left: 69px; top: 64px; font-size: 56px; line-height: 1; letter-spacing: .02em; color: var(--k-kpi-label); white-space: nowrap; }
+#reponse b { position: absolute; left: 65px; top: 170px; font-size: 158px; line-height: 1; letter-spacing: -.01em; color: var(--k-kpi-num); }
+#reponse .or { position: absolute; inset: -6px; transform-origin: 0 50%; background: linear-gradient(135deg, var(--k-a1), var(--k-a2)); }
+
+/* fin : la nuit de l'appli, le logo, le nom, la promesse, l'adresse */
+#nuit { background: var(--k-dark); overflow: hidden; }
+#nuit .tache { opacity: .8; }
+#echo { position: absolute; left: 260px; top: 1165px; width: 960px; height: 960px; overflow: visible; }
+#grain { position: absolute; inset: 0; background: url("fonds/grain.png"); }
+#carton { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 120px 770px; }
+#marque { position: absolute; left: 120px; top: 300px; width: 210px; height: 210px; border-radius: 63px; background: linear-gradient(135deg, var(--k-a1), var(--k-a2)); }
+#nom { left: 110px; top: 548px; font-size: 188px; line-height: .93; color: var(--k-dark-ink); }
+#promesse { position: absolute; left: 118px; top: 946px; font: 700 64px/1.18 "Manrope", sans-serif; letter-spacing: -.02em; color: var(--k-dark-muted); white-space: nowrap; }
+#lien { position: absolute; left: 120px; top: 1140px; height: 100px; padding: 0 36px; border-radius: 50px; background: #fff; color: var(--k-ink); font: 700 41px/98px "Manrope", sans-serif; letter-spacing: -.02em; white-space: nowrap; }

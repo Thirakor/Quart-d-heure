@@ -1,0 +1,10 @@
+# fabriqué par les outils, ou à ne pas publier (voir LISEZMOI.md)
+assets/kit/
+assets/sfx/
+.hyperframes/
+renders/
+snapshots/
+sound/
+node_modules/
+essais/
+*.log

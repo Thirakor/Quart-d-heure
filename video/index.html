@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Quart d'heure, le film</title>
+<link rel="stylesheet" href="assets/kit/kit.css">
+<link rel="stylesheet" href="assets/kit/brand.css">
+<link rel="stylesheet" href="assets/kit/phone.css">
+<link rel="stylesheet" href="assets/appli.css">
+<link rel="stylesheet" href="assets/film.css">
+<script src="assets/gsap.min.js"></script>
+<script src="assets/kit/motion.js"></script>
+<script src="assets/kit/phone.js"></script>
+<script src="assets/feuille.js"></script>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="20.6" data-fps="60" data-width="1080" data-height="1920">
+  <!-- ui-motion:sound (written by scripts/sound.mjs from the kCue marks: change the cues, then run it again) -->
+  <audio id="sfx-1" class="clip" src="assets/sfx/click-soft.mp3" data-start="0.642" data-duration="0.12" data-volume="0.303" data-fade-out="0.04" data-track-index="41"></audio>
+  <audio id="sfx-2" class="clip" src="assets/sfx/click-soft-p104.wav" data-start="1.022" data-duration="0.12" data-volume="0.436" data-fade-out="0.04" data-track-index="41"></audio>
+  <audio id="sfx-3" class="clip" src="assets/sfx/click-soft-p96.wav" data-start="1.397" data-duration="0.12" data-volume="0.331" data-fade-out="0.04" data-track-index="41"></audio>
+  <audio id="sfx-4" class="clip" src="assets/sfx/click-soft.mp3" data-start="1.782" data-duration="0.12" data-volume="0.303" data-fade-out="0.04" data-track-index="41"></audio>
+  <audio id="sfx-5" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="2.105" data-duration="0.575" data-volume="0.225" data-track-index="41"></audio>
+  <audio id="sfx-6" class="clip" src="assets/sfx/click-soft-p104.wav" data-start="3.012" data-duration="0.12" data-volume="0.792" data-fade-out="0.04" data-track-index="41"></audio>
+  <audio id="sfx-7" class="clip" src="assets/sfx/click-soft-p96.wav" data-start="3.197" data-duration="0.12" data-volume="0.601" data-fade-out="0.04" data-track-index="41"></audio>
+  <audio id="sfx-8" class="clip" src="assets/sfx/click-soft.mp3" data-start="3.392" data-duration="0.12" data-volume="0.551" data-fade-out="0.04" data-track-index="41"></audio>
+  <audio id="sfx-9" class="clip" src="assets/sfx/pop.mp3" data-start="3.962" data-duration="0.7" data-volume="0.348" data-track-index="41"></audio>
+  <audio id="sfx-10" class="clip" src="assets/sfx/key-press.mp3" data-start="5.597" data-duration="0.4" data-volume="1.468" data-track-index="41"></audio>
+  <audio id="sfx-11" class="clip" src="assets/sfx/key-press-p104.wav" data-start="6.527" data-duration="0.385" data-volume="1.496" data-track-index="41"></audio>
+  <audio id="sfx-12" class="clip" src="assets/sfx/key-press-p96.wav" data-start="7.222" data-duration="0.4" data-volume="1.438" data-track-index="41"></audio>
+  <audio id="sfx-13" class="clip" src="assets/sfx/pop-p104.wav" data-start="7.427" data-duration="0.692" data-volume="0.438" data-track-index="42"></audio>
+  <audio id="sfx-14" class="clip" src="assets/sfx/whoosh-short-p104.wav" data-start="9.64" data-duration="0.553" data-volume="0.226" data-track-index="41"></audio>
+  <audio id="sfx-15" class="clip" src="assets/sfx/pop-p96.wav" data-start="10.517" data-duration="0.7" data-volume="0.429" data-fade-out="0.12" data-track-index="41"></audio>
+  <audio id="sfx-16" class="clip" src="assets/sfx/key-press.mp3" data-start="12.997" data-duration="0.4" data-volume="1.468" data-track-index="41"></audio>
+  <audio id="sfx-17" class="clip" src="assets/sfx/whoosh-short-p96.wav" data-start="13.04" data-duration="0.599" data-volume="0.225" data-track-index="42"></audio>
+  <audio id="sfx-18" class="clip" src="assets/sfx/notification.mp3" data-start="13.922" data-duration="1.6" data-volume="0.345" data-fade-out="0.12" data-track-index="41"></audio>
+  <audio id="sfx-19" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="14.775" data-duration="0.575" data-volume="0.135" data-track-index="42"></audio>
+  <audio id="sfx-20" class="clip" src="assets/sfx/pop.mp3" data-start="15.322" data-duration="0.7" data-volume="0.435" data-track-index="43"></audio>
+  <audio id="sfx-21" class="clip" src="assets/sfx/impact.wav" data-start="17.347" data-duration="1" data-volume="0.111" data-track-index="41"></audio>
+  <audio id="sfx-22" class="clip" src="assets/sfx/click-soft-p104.wav" data-start="18.592" data-duration="0.12" data-volume="1.03" data-fade-out="0.04" data-track-index="41"></audio>
+  <!-- /ui-motion:sound -->
+
+  <!-- le logo de l'appli et le filet dégradé de la feuille -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <linearGradient id="qg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12b5a5"/><stop offset="1" stop-color="#3d7bff"/></linearGradient>
+    <linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="14" y1="0" x2="196" y2="0"><stop offset="0" stop-color="#12b5a5"/><stop offset="1" stop-color="#3d7bff"/></linearGradient>
+    <symbol id="qlogo" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="url(#qg)"/><circle cx="20" cy="20" r="11" fill="none" stroke="#fff" stroke-width="3"/><path d="M20 20V12.4A7.6 7.6 0 0 1 27.6 20Z" fill="#fff"/></symbol>
+  </defs></svg>
+
+  <div id="sol" class="plein" data-layout-allow-overflow><i class="tache" id="s1"></i><i class="tache" id="s2"></i><i class="tache" id="s3"></i></div>
+
+  <!-- 1. la question -->
+  <div id="accroche" class="plein">
+    <p id="q" class="titre"><span class="l"><b id="q0">Lundi,</b></span><span class="l"><b class="m">tu</b> <b class="m">as</b> <b class="m">fait</b></span><span class="l"><b class="m">combien</b></span><span class="l"><b class="m">d’heures&nbsp;?</b></span></p>
+    <div id="cadran"><svg viewBox="7.5 7.5 25 25"><circle cx="20" cy="20" r="11" fill="none" stroke="#0f1a2e" stroke-width="3"/><path id="aiguille" d="M20 20V12.4A7.6 7.6 0 0 1 27.6 20Z" fill="url(#qg)"/></svg></div>
+  </div>
+  <svg id="balai" class="plein" viewBox="0 0 1080 1920" aria-hidden="true"><path id="balaiP" fill="url(#qg)" d=""/></svg>
+
+  <!-- 2. l'appli : une seule caméra pour les titres, la feuille, le téléphone et le doigt -->
+  <div id="scene" class="plein"><div id="cam" data-motion-blur="off">
+
+    <p id="c1" class="titre">Au quart<br>d’heure près.</p>
+    <p id="c2" class="titre">Tes heures<br>sup&nbsp;?</p>
+
+    <div id="feuille">
+      <div class="pg" id="pg4"></div><div class="pg" id="pg3"></div><div class="pg" id="pg2"></div><div class="pg" id="pg1" data-frame-ok></div>
+      <div class="app" id="pret" data-notif><div class="toast"><span class="ok"><svg viewBox="0 0 24 24"><path id="coche" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span id="pretT">PDF prêt</span></div></div>
+    </div>
+
+    <div class="ph" id="tel"><div class="scr">
+      <div class="app" id="ecran">
+        <div class="vue"><div class="fondp"></div>
+          <div class="wrap" id="page">
+            <div class="card glass" id="week">
+              <div class="wtop"><button class="icon-btn" type="button">‹</button><div class="wlbl"><h2>Semaine 3</h2><small>du 18 au 24 janvier 2027</small></div><button class="icon-btn" type="button">›</button></div>
+              <p class="wk-tot"><b id="wkTot">33h00</b><button class="wk-obj" type="button">/ 35h<i><svg viewBox="0 0 12 12"><path d="M1 11l.7-3L8.600 1.100a.9.9 0 0 1 1.300 0l1 1a.9.9 0 0 1 0 1.300L4 10.300z"/></svg></i></button></p>
+              <div class="goal"><i id="barre"></i><i id="barreSup"></i></div>
+              <div class="goalt"><span id="goalL">Prévu 35h</span><span id="goalR">reste 2h00</span></div>
+              <div class="days" id="jours" data-frame-ok><button type="button" class="day"><span class="tube"><i style="height:94%"></i></span><b>Lu</b><span>18</span><em>7h30</em></button><button type="button" class="day"><span class="tube"><i style="height:91%"></i></span><b>Ma</b><span>19</span><em>7h15</em></button><button type="button" class="day"><span class="tube"><i style="height:88%"></i></span><b>Me</b><span>20</span><em>7h00</em></button><button type="button" class="day"><span class="tube"><i style="height:91%"></i></span><b>Je</b><span>21</span><em>7h15</em></button><button type="button" class="day sel"><span class="tube"><i id="tVe"></i></span><b>Ve</b><span>22</span><em id="hVe">4h00</em></button><button type="button" class="day off"><span class="tube"><i></i></span><b>Sa</b><span>23</span><em></em></button><button type="button" class="day off"><span class="tube"><i></i></span><b>Di</b><span>24</span><em></em></button></div>
+            </div>
+            <div class="card glass" id="dayCard">
+              <div class="dhead" data-frame-ok><h2 id="dTitre">Vendredi 22 janvier</h2><span id="dCount">2 interventions</span></div>
+              <div class="tl"><div class="tl-track"><button type="button" class="tl-blk midi" style="left:41.67%;width:8.33%"></button><button type="button" class="tl-blk" style="left:8.33%;width:33.33%"></button><button type="button" class="tl-blk a-grow" id="blocVe" style="left:50%;width:35.42%"></button></div><div class="tl-scale"><span style="left:0;transform:none">7h</span><span style="left:16.67%">9h</span><span style="left:33.33%">11h</span><span style="left:50%">13h</span><span style="left:66.67%">15h</span><span style="left:83.33%">17h</span><span style="left:100%;transform:translateX(-100%)">19h</span></div></div>
+              <div class="tasks"><button type="button" class="task"><span class="bar"></span><span class="h">08:00<small>12:00</small></span><span class="c"><b>École des Tilleuls</b><span>entretien radiateurs</span></span><span class="d">4h00</span></button><button type="button" class="task midi"><span class="h">12:00<small>13:00</small></span><span class="c"><b>Pause midi</b><span>automatique</span></span><span class="d">1h00</span></button><button type="button" class="task" id="ligne"><i id="ligneHalo"></i><span class="bar"></span><span class="h">13:00<small>17:15</small></span><span class="c"><b>Mme Lambert</b><span></span></span><span class="d">4h15</span></button></div>
+              <div class="sum"><span>Total journée</span><b id="dTotal">8h15</b></div>
+              <div class="btns"><button class="btn pri grow ic i-plus" type="button">Ajouter</button><button class="btn" type="button">Absence</button></div>
+            </div>
+          </div>
+        </div>
+        <header class="top glass" data-frame-ok><div class="in"><button class="brand" type="button"><svg class="logo"><use href="#qlogo"></use></svg><span>Quart d'heure<small>Mes feuilles d'heures</small></span></button><span class="avatar glass">CM</span></div></header>
+        <nav class="dock glass" id="dock" data-frame-ok><button type="button" class="ic i-cal on">Semaine</button><button type="button" class="ic i-eye">Aperçu</button><button type="button" class="ic i-share">Envoyer</button><button type="button" class="ic i-user">Profil</button></nav>
+        <div class="sheet-bg" id="voile"></div>
+
+        <div class="sheet card" id="saisie"><i class="fondf" id="sFond"></i>
+          <div class="bloc" id="sHaut"><i class="grab"></i><h2 id="sTitre">Nouvelle intervention</h2><p class="sub" id="sDate">Vendredi 22 janvier</p>
+            <div class="times"><div class="time" id="tDebut"><label>Début</label><div class="liste">13:00</div></div><div class="arrow fl-d" id="tFleche"><svg viewBox="0 0 15 12"><path d="M1 6h13M9.500 1.500L14 6l-4.500 4.500"/></svg></div><div class="time" id="tFin"><label>Fin</label><div class="liste"><div id="roue"></div></div></div></div>
+            <div class="durp"><span id="tCalc">4h15 de travail</span></div>
+            <label id="lClient"><span id="tClientL">Client / chantier</span><span class="inp" id="tClient"><i class="halo" id="halo"></i><span id="tClientV">Mme Lambert</span></span></label>
+            <div class="chips" id="clSug"><button type="button">École des Tilleuls</button><button type="button" id="puce">Mme Lambert</button><button type="button">Résidence des Lilas</button><button type="button">Boulangerie Morel</button></div>
+          </div>
+          <div class="bloc" id="sBas">
+            <div class="row" data-frame-ok><label><span>Référence <span class="opt">facultatif</span></span><span class="inp"></span></label><label><span>Trajet <span class="opt">facultatif</span></span><span class="liste">Aucun</span></label></div>
+            <label data-frame-ok><span>Description <span class="opt">facultatif</span></span><span class="inp"><span class="ph2">Ex. : dépannage, entretien…</span></span></label>
+            <div class="toggle" data-frame-ok><div>Dont heures sup<small>facultatif : le total de la semaine se calcule tout seul</small></div><div class="liste">Aucune</div></div>
+            <div class="btns"><button class="btn ghost" type="button">Annuler</button><button class="btn pri grow" id="enregistrer" type="button">Enregistrer</button></div>
+          </div>
+        </div>
+
+        <div class="sheet card" id="envoi"><i class="fondf"></i>
+          <div class="bloc"><i class="grab"></i><h2>Envoyer la feuille</h2><p class="sub">Semaine 3 · du 18 au 24 janvier 2027</p>
+            <div class="seg seg3"><button type="button" aria-pressed="true">Les deux</button><button type="button">Récap semaine</button><button type="button">Détail des jours</button></div>
+            <p class="hint fmt-hint">Le récap de la semaine, puis une page par jour (5 jours).</p>
+            <div class="btns"><button class="btn ghost" type="button">Annuler</button><button class="btn pri grow ic i-share" id="envoyer" type="button">Envoyer</button></div></div>
+        </div>
+      </div>
+      <div class="sb" id="etat"><span class="sb-t">17:20</span></div><div class="isl"></div><div class="hi"></div>
+    </div></div>
+
+    <p id="c3" class="titre">Ta feuille&nbsp;?</p>
+    <div id="sup">+2h15 sup</div>
+    <div id="reponse"><small>TOTAL JOURNÉE</small><b>7h30</b><i class="or"></i></div>
+    <div class="tch" id="doigt"></div><div class="rip" id="onde"></div>
+  </div></div>
+
+  <!-- 3. le carton de fin -->
+  <div id="fin" class="plein">
+    <div id="nuit" class="plein"><i class="tache" id="n1"></i><i class="tache" id="n2"></i><i class="tache" id="n3"></i><svg id="echo" viewBox="7.5 7.5 25 25" aria-hidden="true"><circle cx="20" cy="20" r="11" fill="none" stroke="#eef3ff" stroke-width="3" stroke-opacity=".07"/><path id="eQuart" d="" fill="url(#qg)" fill-opacity=".5"/></svg><i id="grain"></i></div>
+    <div id="carton">
+      <div id="marque"><svg viewBox="0 0 40 40"><circle id="mAnneau" cx="20" cy="20" r="11" fill="none" stroke="#fff" stroke-width="3"/><path id="mQuart" fill="#fff" d=""/></svg></div>
+      <p id="nom" class="titre">Quart<br>d’heure</p>
+      <p id="promesse">Sans compte,<br>sans abonnement.</p>
+      <p id="lien">thirakor.github.io/Quart-d-heure</p>
+    </div>
+  </div>
+</div>
+<script src="assets/film.js"></script>
+</body>
+</html>
