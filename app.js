@@ -303,16 +303,19 @@ function poser(t, ancien) {
 
 /* ---------- écran « Ma semaine » ---------- */
 function donneesFeuille(k) {
-  const js = semaine(k), tous = js.flatMap(blocs), tot = somme(tous), p = prevu(k), lieux = new Map();
-  tous.forEach(b => lieux.set(b.l, (lieux.get(b.l) || 0) + b.f - b.d));
+  const js = semaine(k), tous = js.flatMap(blocs), tot = somme(tous), p = prevu(k), type = etat.profil.type, nbAbs = js.filter(j => abs(j)).length;
   const a = tous.length ? Math.min(...tous.map(b => b.d)) : 480, z = tous.length ? Math.max(...tous.map(b => b.f)) : 1080;
+  // où dessiner l'absence sur la page du jour : la journée habituelle, ou sa première / deuxième partie, là où rien n'est saisi
+  const absPlages = j => { const q = abs(j)?.q, t = q === "jour" ? type : q && type.length > 1 ? [type[q === "matin" ? 0 : 1]] : []; return t.flatMap(([d, f]) => libres(j, d, f)).filter(([d, f]) => d >= Math.min(7, Math.floor(a / 60)) * 60 && f <= Math.max(19, Math.ceil(z / 60)) * 60); };
   return {
-    nom: etat.profil.nom, entreprise: etat.profil.entreprise, titre: "Semaine " + numSemaine(k) + ", du " + datesSemaine(k, true), total: duree(tot), parJour: etat.profil.parJour,
+    nom: etat.profil.nom, entreprise: etat.profil.entreprise, semaine: "Semaine " + numSemaine(k), dates: "du " + datesSemaine(k, true), parJour: etat.profil.parJour, edite: fmt(aujourdhui(), { day: "numeric", month: "long", year: "numeric" }).replace(/^1 /, "1er "),
     de: Math.min(7, Math.floor(a / 60)), a: Math.max(19, Math.ceil(z / 60)),
-    detail: [["Total de la semaine", duree(tot)], ...(p ? [["Heures prévues", duree(p)]] : []), ...(p && tot > p ? [["Heures sup", duree(tot - p), true]] : [])],
-    jours: js.map(j => ({ nom: maj(fmt(j, { weekday: "long" })), date: fmt(j, { day: "numeric", month: "long" }).replace(/^1 /, "1er "), an: j.slice(0, 4), total: totalJour(j) ? duree(totalJour(j)) : "", info: ferie(j) && "Jour férié : " + ferie(j), absence: abs(j) && "Absence : " + texteAbs(abs(j)),
-      blocs: blocs(j).map(b => ({ d: b.d, f: b.f, encre: encre(b.l), quand: bornes(b), duree: duree(b.f - b.d), lieu: b.l, note: b.n })) })),
-    lieux: [...lieux].some(([l]) => l) ? [...lieux].sort((x, y) => y[1] - x[1]).map(([l, m]) => ({ lieu: l || "Sans client ni lieu", encre: encre(l), duree: duree(m) })) : [],
+    detail: [["Total de la semaine", duree(tot)], ...(p ? [["Heures prévues", duree(p)], ["Heures sup", tot > p ? duree(tot - p) : "0h"]] : []), ["Absences", String(nbAbs)]],
+    jours: js.map(j => {
+      const b = blocs(j), t = somme(b), pause = b.length ? b.at(-1).f - b[0].d - t : 0;
+      return { nom: maj(fmt(j, { weekday: "long" })), date: fmt(j, { day: "numeric", month: "long" }).replace(/^1 /, "1er "), an: j.slice(0, 4), total: t ? duree(t) : "", pause: pause ? duree(pause) : "", info: ferie(j) && "Jour férié : " + ferie(j), absence: abs(j) && texteAbs(abs(j)), absApres: abs(j)?.q === "am", absPlages: absPlages(j),
+        blocs: b.map(x => ({ d: x.d, f: x.f, quand: bornes(x), duree: duree(x.f - x.d), lieu: x.l, note: x.n })) };
+    }),
   };
 }
 const remplirHebdo = (s, v) => { const o = [el("option", { value: 0, textContent: "Pas d'objectif" })]; for (let m = 60; m <= 6000; m += 15) if (m % 30 === 0 || m === v) o.push(el("option", { value: m, textContent: duree(m) })); s.replaceChildren(...o); s.value = v; };

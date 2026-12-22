@@ -34,8 +34,9 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - Un appui seul n'enregistre rien (évite les erreurs de poche). On ne passe jamais par-dessus des heures déjà prises, y compris la veille / le lendemain (`occupe`).
 - La feuille ne doit pas bouger pendant qu'on glisse (un test le vérifie) : la barre d'actions a une hauteur fixe.
 - Couleurs du stylo 4 couleurs : bleu sans client, puis rouge, vert, noir selon l'ordre d'arrivée des clients (`encres`). Orange seulement pour « aujourd'hui » et les rappels. Hachures vertes : absence. Mode sombre automatique.
-- PDF : `Feuille.dessiner()` rend une liste de rectangles, traits et textes ; le PDF et l'aperçu (SVG) viennent de cette même liste. Une page A4 pour la semaine, la suite si besoin,
-  puis une page par jour (`pageJour`, même grille que l'appli). Case « Ajouter une page par jour » dans « Ma semaine » (`profil.parJour`, oui par défaut).
+- PDF : `Feuille.dessiner()` rend une liste de rectangles, cadres, traits et textes ; le PDF et l'aperçu (SVG) viennent de cette même liste. Une page A4 pour la semaine, la suite si besoin,
+  puis une page par jour (`pageJour`, la journée à gauche, la liste à droite). Case « Ajouter une page par jour » dans « Ma semaine » (`profil.parJour`, oui par défaut).
+- Le PDF est **en liste, sobre, un seul bleu** (mise en page de la première version). Un essai avec cases et couleurs par client a été refusé par l'utilisateur : « trop chargé ».
 - Récap du mois dans « Ma semaine » (`recapMois`) : du 1er au dernier jour, sans heures sup ; deux lignes si la semaine est à cheval sur deux mois.
   Retirés pendant la refonte puis **redemandés par l'utilisateur** (22 déc. 2026), comme les pages par jour : ne plus les enlever.
 - Accueil : pas de logo (l'utilisateur n'aimait pas), mais la journée habituelle dessinée en direct (`dessinerAffiche`).

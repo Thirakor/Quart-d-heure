@@ -197,7 +197,8 @@ test("absence : demi-journée avec des heures ; journée entière, elles sont re
   await page.click("#absMotifs >> text=Récup"); await page.click("#dAbs >> text=Valider");
   await expect(page.locator("#absence")).toContainText("Récup, l'après-midi");
   await expect(total(page)).toHaveText("4h");
-  expect(await textes(page)).toContain("Absence : Récup, l'après-midi");
+  const f = await textes(page);
+  expect(f.indexOf("Récup, l'après-midi")).toBeGreaterThan(f.indexOf("8h à 12h")); // après les heures du matin
   await page.click("#absence button"); await page.check("#absQuand [value=jour]"); await page.click("#dAbs >> text=Valider");
   await expect(total(page)).toHaveText("0h");
   await page.click("#message button");
@@ -212,7 +213,7 @@ test("semaine : total, heures sup, et heures prévues de cette semaine seulement
   await page.click("#ongletSemaine");
   await expect(page.locator("#bilanTotal")).toHaveText("40h");
   await expect(page.locator("#bilanDetail")).toHaveText("dont 5h sup");
-  expect(await textes(page)).toEqual(expect.arrayContaining(["Jean Dupont", "Semaine 11, du 9 au 15 mars 2026", "Heures sup", "5h"]));
+  expect(await textes(page)).toEqual(expect.arrayContaining(["Jean Dupont", "Semaine 11", "du 9 au 15 mars 2026", "Heures sup", "5h"]));
   await page.selectOption("#prevu", "2400");
   await expect(page.locator("#bilanDetail")).toHaveText("pile les heures prévues");
   await page.click("#semMoins");
@@ -252,17 +253,18 @@ test("PDF : semaine très chargée, rien ne déborde ni ne se perd", async ({ pa
   await ouvrir(page, { jours });
   const r = await page.evaluate(() => { const p = Feuille.dessiner(donneesFeuille(ui.jour)); return { pages: p.length, bas: Math.max(...p.flat().map(o => o.k === "l" ? Math.max(o.y1, o.y2) : o.y + (o.h || 0))), t: p.flat().filter(o => o.k === "t").map(o => o.t) }; });
   expect(r.pages).toBeGreaterThan(1); expect(r.bas).toBeLessThanOrEqual(291);
-  for (let i = 1; i <= n; i++) expect(r.t.filter(x => x === "Client " + i)).toHaveLength(3); // semaine, totaux, page du jour
+  for (let i = 1; i <= n; i++) expect(r.t.filter(x => x === "Client " + i)).toHaveLength(3); // liste de la semaine, puis dessin et liste de la page du jour
   expect(r.t).toContain("Signature du salarié");
 });
 
-test("PDF : une page par jour, avec sa grille, et on peut s'en passer", async ({ page }) => {
+test("PDF : une page par jour, et on peut s'en passer", async ({ page }) => {
   await ouvrir(page, { jours: { [MARDI]: { b: [P(8, 9.5, "Garage", "Vidange"), P(22, 26)] }, "2026-03-12": { abs: { m: "Congé", q: "jour" } } } });
   await page.click("#ongletSemaine");
   await expect(page.locator("#pages svg")).toHaveCount(3); // la semaine, mardi, jeudi
-  const jour = await page.evaluate(() => { const o = Feuille.dessiner(donneesFeuille(ui.jour))[1]; return { t: o.filter(x => x.k === "t").map(x => x.t), encre: o.filter(x => x.k === "r" && x.h > 5).reduce((s, x) => s + x.w / 96, 0) }; });
-  expect(jour.t).toEqual(expect.arrayContaining(["Mardi 10 mars 2026", "5h30", "8h à 9h30", "Garage", "Vidange", "22h à 2h", "Page 2 sur 3"]));
-  expect(jour.encre).toBeCloseTo(5.5); // autant d'heures coloriées que d'heures comptées
+  const [sem, jour] = await page.evaluate(() => Feuille.dessiner(donneesFeuille(ui.jour)).map(o => o.filter(x => x.k === "t").map(x => x.t)));
+  expect(sem).toEqual(expect.arrayContaining(["Mardi", "8h à 9h30", "Garage", "Vidange", "22h à 2h", "Total mardi", "5h30", "Congé, toute la journée"]));
+  expect(sem).not.toContain("Lundi"); // seulement les jours remplis
+  expect(jour).toEqual(expect.arrayContaining(["Mardi 10 mars 2026", "5h30", "8h à 9h30", "Garage", "Vidange", "22h à 2h", "Page 2 sur 3, éditée le 10 mars 2026"]));
   await page.uncheck("#parJour");
   await expect(page.locator("#pages svg")).toHaveCount(1);
   await page.reload(); await page.click("#ongletSemaine");
@@ -299,7 +301,7 @@ test("dates : semaine 53, année à cheval, jours fériés", async ({ page }) =>
   await expect(page.locator("#semNum")).toHaveText("Semaine 53");
   await expect(page.locator("#jourNom")).toHaveText("Vendredi 1er janvier");
   await expect(page.locator("#absence")).toHaveText("Jour férié : Jour de l'an");
-  expect(await textes(page)).toContain("Semaine 53, du 28 décembre au 3 janvier 2027");
+  expect(await textes(page)).toEqual(expect.arrayContaining(["Semaine 53", "du 28 décembre au 3 janvier 2027"]));
   expect(await page.evaluate(() => [ferie("2026-04-06"), ferie("2026-05-14"), ferie("2026-05-25"), numSemaine("2026-12-31"), numSemaine("2027-01-04"), numSemaine("2026-03-30")])).toEqual(["Lundi de Pâques", "Ascension", "Lundi de Pentecôte", 53, 1, 14]);
 });
 
