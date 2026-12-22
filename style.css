@@ -161,7 +161,7 @@ dialog form{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 #accueil form,#iphoneDabord{display:grid;gap:14px;margin:20px 20px 0}
 #accueil .aide{text-align:center}
 /* la journée habituelle, dessinée en direct pendant qu'on règle ses horaires */
-#aGrille{display:grid;grid-template-columns:34px repeat(4,1fr);margin-top:18px;height:186px;font-size:13px;line-height:1}
+#aGrille{display:grid;grid-auto-rows:minmax(0,1fr);grid-template-columns:34px repeat(4,1fr);margin-top:18px;height:186px;font-size:13px;line-height:1}
 #aGrille span{color:#dfe7ff}
 #aGrille i{border:solid #ffffff4d;border-width:1px 0 0 1px;transition:background-color .2s}
 #aGrille .plein0{background:#fff;border-color:#b9c8f0;animation:case .2s ease-out both;animation-delay:calc(var(--i)*18ms)}
