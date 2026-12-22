@@ -105,6 +105,10 @@ a{color:var(--e0)}
 #bilanTotal{font-size:46px;font-weight:780;letter-spacing:-.04em;line-height:1;color:var(--e0)}
 #bilanDetail{font-weight:600}
 #bilanDetail .sup{color:var(--e1)}
+#mois{display:grid;gap:4px}
+#mois p{display:flex;align-items:baseline;gap:10px;padding:9px 12px;background:var(--creux);border-radius:6px}
+#mois b{font-size:20px;font-weight:750;letter-spacing:-.02em;margin-left:auto;white-space:nowrap}
+#mois span{color:var(--doux)}
 .prevu{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .prevu select{width:auto;min-width:130px}
 #etatEnvoi{color:var(--doux);display:flex;justify-content:space-between;align-items:center;min-height:44px;gap:8px}
@@ -150,11 +154,19 @@ dialog form{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 #grand{width:860px;max-width:none;margin:0 auto}
 #grand svg{margin-bottom:12px}
 
-#accueil{max-width:520px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px 32px;display:grid;gap:16px;justify-items:start}
-#accueil h1{font-size:34px;font-weight:780;letter-spacing:-.035em;line-height:1.05}
+#accueil{max-width:520px;margin:0 auto;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.affiche{background:#2347d8;color:#fff;padding:calc(24px + env(safe-area-inset-top)) 20px 20px}
+#accueil h1{font-size:30px;font-weight:780;letter-spacing:-.03em;line-height:1.08}
 #accueil h2{font-size:21px}
-#accueil img{border-radius:14px}
-#accueil form,#iphoneDabord{width:100%;display:grid;gap:16px;margin-top:6px}
+#accueil form,#iphoneDabord{display:grid;gap:14px;margin:20px 20px 0}
+#accueil .aide{text-align:center}
+/* la journée habituelle, dessinée en direct pendant qu'on règle ses horaires */
+#aGrille{display:grid;grid-template-columns:34px repeat(4,1fr);margin-top:18px;height:186px;font-size:13px;line-height:1}
+#aGrille span{color:#dfe7ff}
+#aGrille i{border:solid #ffffff4d;border-width:1px 0 0 1px;transition:background-color .2s}
+#aGrille .plein0{background:#fff;border-color:#b9c8f0;animation:case .2s ease-out both;animation-delay:calc(var(--i)*18ms)}
+#aGrille.pose .plein0{animation:none}
+@keyframes case{from{background:transparent}}
 #iphoneDabord{border-left:4px solid var(--orange);padding-left:14px}
 
 #message{position:fixed;z-index:9;left:12px;right:12px;bottom:calc(128px + env(safe-area-inset-bottom));max-width:496px;margin:0 auto;background:var(--texte);color:var(--papier);border-radius:8px;padding:4px 14px;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600}

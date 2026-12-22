@@ -53,7 +53,7 @@ const typeValide = t => (Array.isArray(t) ? t : []).filter(Array.isArray).map(([
 // Ne garde que ce qui est correct : sert à la lecture du téléphone comme à la reprise d'un fichier.
 function nettoyer(o) {
   o = objet(o); const e = VIDE(), p = objet(o.profil);
-  if (txt(p.nom, 60)) e.profil = { nom: txt(p.nom, 60), entreprise: txt(p.entreprise, 60), type: typeValide(p.type), hebdo: quart(p.hebdo) > 0 ? Math.min(quart(p.hebdo), 6000) : 0 };
+  if (txt(p.nom, 60)) e.profil = { nom: txt(p.nom, 60), entreprise: txt(p.entreprise, 60), type: typeValide(p.type), hebdo: quart(p.hebdo) > 0 ? Math.min(quart(p.hebdo), 6000) : 0, parJour: p.parJour !== false };
   for (const [k, j] of Object.entries(objet(o.jours))) {
     if (!estJour(k)) continue;
     const b = [];
@@ -87,7 +87,7 @@ function depuisV1(docs) {
     if (!(a < f && b > d)) { a += JOUR; b += JOUR; }
     return a < f && b > d ? [[d, a], [b, f]].filter(([x, y]) => y > x) : [[d, f]];
   };
-  const o = { profil: docs.profil ? { nom: [p.prenom, p.nom].filter(Boolean).join(" "), entreprise: p.entreprise, type: sans(plage(p.journee?.start, p.journee?.end), p.midi), hebdo: p.hebdo } : null, jours: {}, prevu: {} };
+  const o = { profil: docs.profil ? { nom: [p.prenom, p.nom].filter(Boolean).join(" "), entreprise: p.entreprise, type: sans(plage(p.journee?.start, p.journee?.end), p.midi), hebdo: p.hebdo, parJour: p.pdf !== "semaine" } : null, jours: {}, prevu: {} };
   for (const [k, v] of Object.entries(docs)) {
     const j = k.slice(2), x = objet(v);
     if (k.startsWith("s_") && typeof x.hebdo === "number") o.prevu[j] = x.hebdo;
@@ -122,6 +122,11 @@ const somme = b => b.reduce((s, x) => s + x.f - x.d, 0);
 const totalJour = k => somme(blocs(k));
 const totalSemaine = k => semaine(k).reduce((s, j) => s + totalJour(j), 0);
 const prevu = k => etat.prevu[lundi(k)] ?? etat.profil.hebdo;
+// Récap d'un mois (AAAA-MM), du 1er au dernier jour, sans heures sup : elles se comptent à la semaine
+function recapMois(m) {
+  const js = Object.keys(etat.jours).filter(j => j.startsWith(m)), travail = js.filter(totalJour).length, abse = js.filter(j => abs(j)).length;
+  return { total: js.reduce((s, j) => s + totalJour(j), 0), texte: [travail && travail + (travail > 1 ? " jours travaillés" : " jour travaillé"), abse && abse + (abse > 1 ? " absences" : " absence")].filter(Boolean).join(", ") || "rien de saisi" };
+}
 const encre = l => l ? (Math.max(0, etat.encres.indexOf(l)) + 1) % 4 : 0; // sans client : bleu ; puis rouge, vert, noir
 const QUAND = { jour: "toute la journée", matin: "le matin", am: "l'après-midi" };
 const texteAbs = a => a.m + (a.q ? ", " + QUAND[a.q] : "");
@@ -302,10 +307,10 @@ function donneesFeuille(k) {
   tous.forEach(b => lieux.set(b.l, (lieux.get(b.l) || 0) + b.f - b.d));
   const a = tous.length ? Math.min(...tous.map(b => b.d)) : 480, z = tous.length ? Math.max(...tous.map(b => b.f)) : 1080;
   return {
-    nom: etat.profil.nom, entreprise: etat.profil.entreprise, titre: "Semaine " + numSemaine(k) + ", du " + datesSemaine(k, true), total: duree(tot),
+    nom: etat.profil.nom, entreprise: etat.profil.entreprise, titre: "Semaine " + numSemaine(k) + ", du " + datesSemaine(k, true), total: duree(tot), parJour: etat.profil.parJour,
     de: Math.min(7, Math.floor(a / 60)), a: Math.max(19, Math.ceil(z / 60)),
     detail: [["Total de la semaine", duree(tot)], ...(p ? [["Heures prévues", duree(p)]] : []), ...(p && tot > p ? [["Heures sup", duree(tot - p), true]] : [])],
-    jours: js.map(j => ({ nom: maj(fmt(j, { weekday: "long" })), date: fmt(j, { day: "numeric", month: "long" }).replace(/^1 /, "1er "), total: totalJour(j) ? duree(totalJour(j)) : "", info: ferie(j) && "Jour férié : " + ferie(j), absence: abs(j) && "Absence : " + texteAbs(abs(j)),
+    jours: js.map(j => ({ nom: maj(fmt(j, { weekday: "long" })), date: fmt(j, { day: "numeric", month: "long" }).replace(/^1 /, "1er "), an: j.slice(0, 4), total: totalJour(j) ? duree(totalJour(j)) : "", info: ferie(j) && "Jour férié : " + ferie(j), absence: abs(j) && "Absence : " + texteAbs(abs(j)),
       blocs: blocs(j).map(b => ({ d: b.d, f: b.f, encre: encre(b.l), quand: bornes(b), duree: duree(b.f - b.d), lieu: b.l, note: b.n })) })),
     lieux: [...lieux].some(([l]) => l) ? [...lieux].sort((x, y) => y[1] - x[1]).map(([l, m]) => ({ lieu: l || "Sans client ni lieu", encre: encre(l), duree: duree(m) })) : [],
   };
@@ -315,12 +320,15 @@ function afficherSemaine() {
   const k = ui.jour, l = lundi(k), t = totalSemaine(k), p = prevu(k), env = etat.envois[l];
   $("bilanTotal").textContent = duree(t);
   $("bilanDetail").replaceChildren(p ? t > p ? el("span", { className: "sup", textContent: "dont " + duree(t - p) + " sup" }) : t === p ? "pile les heures prévues" : "sur " + duree(p) : "");
+  $("mois").replaceChildren(...[...new Set(semaine(k).map(j => j.slice(0, 7)))].map(m => { const r = recapMois(m); return el("p", {}, maj(fmt(m + "-01", { month: "long" })), el("span", { textContent: r.texte }), el("b", { textContent: duree(r.total) })); }));
+  $("parJour").checked = etat.profil.parJour;
   remplirHebdo($("prevu"), p);
   const e = $("etatEnvoi"), jour = env && fmt(env.le, { day: "numeric", month: "long" }), change = env && env.sig !== empreinte(k);
   e.replaceChildren(el("span", { textContent: !env ? (t ? "Pas encore envoyée" : "Rien de saisi cette semaine") : change ? "Modifiée depuis l'envoi du " + jour + " : à renvoyer" : "Envoyée ou enregistrée le " + jour }),
     ...(!env && t ? [bouton("Déjà envoyée", "lien", () => changer(() => { etat.envois[l] = { le: aujourdhui(), sig: empreinte(k) }; }, "Semaine marquée comme envoyée"))] : []));
   $("pages").replaceChildren(...Feuille.apercu(donneesFeuille(k)).map(s => el("button", { type: "button", "aria-label": "Agrandir la feuille", onclick: () => { $("grand").replaceChildren(...Feuille.apercu(donneesFeuille(ui.jour))); $("dPage").showModal(); } }, s)));
 }
+$("parJour").onchange = e => changer(() => { etat.profil.parJour = e.target.checked; });
 $("prevu").onchange = e => changer(() => { const v = +e.target.value, l = lundi(ui.jour); if (v === etat.profil.hebdo) delete etat.prevu[l]; else etat.prevu[l] = v; });
 
 const sansAccent = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -414,7 +422,7 @@ $("ouvrirReglages").onclick = () => {
 $("dReg").firstElementChild.onsubmit = e => {
   const type = $("rType").lire(), nom = txt($("rNom").value, 60);
   if (!type || !nom) { e.preventDefault(); $("rErreur").textContent = nom ? ERR_TYPE : "Indique ton nom : il est imprimé sur la feuille."; $("rErreur").hidden = false; return; }
-  changer(() => { etat.profil = { nom, entreprise: txt($("rEntreprise").value, 60), type, hebdo: +$("rHebdo").value }; }); message("Réglages enregistrés");
+  changer(() => { etat.profil = { ...etat.profil, nom, entreprise: txt($("rEntreprise").value, 60), type, hebdo: +$("rHebdo").value }; }); message("Réglages enregistrés");
 };
 document.querySelectorAll("[data-ferme]").forEach(b => b.onclick = () => b.closest("dialog").close());
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) d.close(); })); // toucher le fond = annuler
@@ -468,10 +476,18 @@ const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test
 if (iphone && !installee) { $("iphoneDabord").hidden = false; $("formAccueil").hidden = true; }
 $("continuerIci").onclick = () => { $("iphoneDabord").hidden = true; $("formAccueil").hidden = false; };
 champsType("aType", []);
+// L'affiche de l'accueil : la journée habituelle, case par case, à jour dès qu'on change une heure
+function dessinerAffiche() {
+  const t = $("aType").lire(); if (!t) return;
+  let a = Math.max(0, Math.floor(t[0][0] / 60) - 1), z = Math.ceil(t.at(-1)[1] / 60) + 1, i = 0; z = Math.max(z, a + 11);
+  const c = []; for (let h = a; h < z; h++) { c.push(el("span", { textContent: (h - a) % 2 ? "" : h % 24 + "h" })); for (let q = 0; q < 4; q++) { const m = h * 60 + q * 15, p = t.some(([d, f]) => m >= d && m < f); c.push(el("i", p ? { className: "plein0", style: { "--i": i++ } } : {})); } }
+  $("aGrille").replaceChildren(...c);
+}
+dessinerAffiche(); $("aType").addEventListener("change", () => { $("aGrille").classList.add("pose"); dessinerAffiche(); });
 $("formAccueil").onsubmit = e => {
   e.preventDefault(); const type = $("aType").lire(), nom = txt($("aNom").value, 60);
   if (!nom || !type) return message(nom ? ERR_TYPE : "Indique ton nom : il est imprimé sur la feuille.");
-  changer(() => { etat.profil = { nom, entreprise: "", type, hebdo: 0 }; }); scrollTo(0, 0); navigator.storage?.persist?.().catch(() => {});
+  changer(() => { etat.profil = { nom, entreprise: "", type, hebdo: 0, parJour: true }; }); scrollTo(0, 0); navigator.storage?.persist?.().catch(() => {});
 };
 
 if (etat.profil && !lire(CLE)) garder(); // heures de la première version reprises ; l'original n'est pas effacé

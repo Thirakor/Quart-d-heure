@@ -30,7 +30,7 @@ const Feuille = (() => {
     return out;
   }
 
-  /* d : { nom, entreprise, titre, total, detail:[[texte, valeur, rouge?]], de, a (heures affichées), jours:[{nom, date, total, info, absence, blocs:[{d,f,encre,quand,duree,lieu,note}]}], lieux:[{lieu,encre,duree}] } */
+  /* d : { nom, entreprise, titre, total, detail:[[texte, valeur, rouge?]], de, a (heures affichées), jours:[{nom, date, total, info, absence, blocs:[{d,f,encre,quand,duree,lieu,note}]}], lieux:[{lieu,encre,duree}], parJour } */
   function dessiner(d) {
     const pages = []; let p, y;
     const rect = (x, yy, w, h, c) => p.push({ k: "r", x, y: yy, w, h, c });
@@ -50,6 +50,34 @@ const Feuille = (() => {
       } else { texte(d.nom, M, 17, 11, { g: 1 }); texte(d.titre + " (suite)", L - M, 17, 10, { a: "right", c: GRIS }); y = 23; }
     };
     const place = h => { if (y + h > BAS) page(); };
+    // Une page par jour : la même grille que dans l'appli (une ligne = une heure, une case = un quart d'heure), et le détail à droite
+    const pageJour = j => {
+      const tete = suite => {
+        p = []; pages.push(p);
+        texte(j.nom + " " + j.date + " " + j.an + (suite ? " (suite)" : ""), M, 22, 18, { g: 1 }); texte(d.nom + (d.entreprise ? ", " + d.entreprise : ""), M, 29, 10, { c: GRIS });
+        if (!suite) texte(j.total || "0h", L - M, 24, 26, { g: 1, a: "right", c: ENCRES[0] });
+        trait(M, 35, L - M, 35, LIGNE, .3);
+      };
+      tete();
+      const n = d.a - d.de, gx = M + 11, gy = 47, w = 96, h = Math.min(15, 226 / n), dx = gx + w + 8, dl = L - M - dx;
+      [":00", ":15", ":30", ":45"].forEach((t, i) => texte(t, gx + i * w / 4 + 1, gy - 1.5, 8, { c: GRIS }));
+      for (const b of j.blocs) for (let m = b.d; m < b.f;) {
+        const H1 = Math.floor(m / 60), fin = Math.min(b.f, H1 * 60 + 60);
+        rect(gx + (m - H1 * 60) / 60 * w, gy + (H1 - d.de) * h, (fin - m) / 60 * w, h, ENCRES[b.encre]); m = fin;
+      }
+      for (let i = 0; i <= n; i++) { trait(gx, gy + i * h, gx + w, gy + i * h, LIGNE); if (i < n) texte((d.de + i) % 24 + "h", M, gy + i * h + 3, 9, { c: GRIS }); }
+      for (let i = 0; i <= 4; i++) trait(gx + i * w / 4, gy, gx + i * w / 4, gy + n * h, i % 4 ? FINE : LIGNE, i % 4 ? .15 : .2);
+      let yy = gy + 3;
+      for (const i of [j.absence, j.info].filter(Boolean)) { for (const l of lignes(i, dl, 10, true)) { texte(l, dx, yy, 10, { g: 1, c: i === j.absence ? ENCRES[2] : GRIS }); yy += 4.8; } yy += 3; }
+      for (const b of j.blocs) {
+        const li = b.lieu ? lignes(b.lieu, dl - 5, 10, true) : [], no = b.note ? lignes(b.note, dl - 5, 9.5) : [], ht = 5 + li.length * 4.8 + no.length * 4.4;
+        if (yy + ht > BAS) { tete(true); yy = 45; }
+        rect(dx, yy - 2.7, 2.8, 2.8, ENCRES[b.encre]); texte(b.quand, dx + 5, yy, 10); texte(b.duree, L - M, yy, 10, { a: "right", g: 1 }); yy += 4.8;
+        for (const l of li) { texte(l, dx + 5, yy, 10, { g: 1 }); yy += 4.8; }
+        for (const l of no) { texte(l, dx + 5, yy, 9.5, { c: GRIS }); yy += 4.4; }
+        yy += 4;
+      }
+    };
     page();
 
     const X = M + 30, W = L - M - 20 - X, n = d.a - d.de, px = m => X + (m / 60 - d.de) / n * W;
@@ -103,6 +131,7 @@ const Feuille = (() => {
       texte(t, x, y, 9, { c: GRIS });
       for (const [a, b, c, e] of [[x, y + 2, x + w, y + 2], [x, y + 22, x + w, y + 22], [x, y + 2, x, y + 22], [x + w, y + 2, x + w, y + 22]]) trait(a, b, c, e, LIGNE, .3);
     }
+    if (d.parJour) for (const j of d.jours) if (j.blocs.length || j.absence) pageJour(j);
     if (pages.length > 1) pages.forEach((q, i) => { p = q; texte("Page " + (i + 1) + " sur " + pages.length, L / 2, H - 7, 8, { a: "center", c: GRIS }); });
     return pages;
   }

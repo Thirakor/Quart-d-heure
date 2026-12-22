@@ -21,7 +21,7 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - `lib/` : jsPDF 2.5.1 (listé dans `.github/securite/bibliotheques.txt`). `fonts/` : Bricolage Grotesque (OFL).
 
 ## Données (`localStorage`, clé `quart-d-heure-v2`)
-- `{ v, profil:{nom, entreprise, type:[[début,fin],…], hebdo}, jours:{AAAA-MM-JJ:{b:[{id,d,f,l,n}], abs:{m,q}}}, prevu:{lundi:minutes}, envois:{lundi:{le,sig}}, encres:[lieux] }`
+- `{ v, profil:{nom, entreprise, type:[[début,fin],…], hebdo, parJour}, jours:{AAAA-MM-JJ:{b:[{id,d,f,l,n}], abs:{m,q}}}, prevu:{lundi:minutes}, envois:{lundi:{le,sig}}, encres:[lieux] }`
 - Heures en minutes depuis minuit ; après minuit, elles dépassent 1440 et comptent sur le jour où la nuit a commencé (un morceau après la pause peut même *commencer* après 1440).
 - `l` = client ou lieu, `n` = note, `abs.q` = "jour" | "matin" | "am" | "". `sig` : empreinte de la semaine, pour dire « modifiée depuis l'envoi ».
 - `nettoyer()` vérifie tout ce qui est lu (téléphone ou fichier). `depuisV1()` reprend la première version (`quart-d-heure-v1`, jamais effacée) et ses sauvegardes : ne pas l'enlever.
@@ -34,7 +34,11 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - Un appui seul n'enregistre rien (évite les erreurs de poche). On ne passe jamais par-dessus des heures déjà prises, y compris la veille / le lendemain (`occupe`).
 - La feuille ne doit pas bouger pendant qu'on glisse (un test le vérifie) : la barre d'actions a une hauteur fixe.
 - Couleurs du stylo 4 couleurs : bleu sans client, puis rouge, vert, noir selon l'ordre d'arrivée des clients (`encres`). Orange seulement pour « aujourd'hui » et les rappels. Hachures vertes : absence. Mode sombre automatique.
-- PDF : `Feuille.dessiner()` rend une liste de rectangles, traits et textes ; le PDF et l'aperçu (SVG) viennent de cette même liste. Une page A4, la suite si besoin.
+- PDF : `Feuille.dessiner()` rend une liste de rectangles, traits et textes ; le PDF et l'aperçu (SVG) viennent de cette même liste. Une page A4 pour la semaine, la suite si besoin,
+  puis une page par jour (`pageJour`, même grille que l'appli). Case « Ajouter une page par jour » dans « Ma semaine » (`profil.parJour`, oui par défaut).
+- Récap du mois dans « Ma semaine » (`recapMois`) : du 1er au dernier jour, sans heures sup ; deux lignes si la semaine est à cheval sur deux mois.
+  Retirés pendant la refonte puis **redemandés par l'utilisateur** (22 déc. 2026), comme les pages par jour : ne plus les enlever.
+- Accueil : pas de logo (l'utilisateur n'aimait pas), mais la journée habituelle dessinée en direct (`dessinerAffiche`).
 - iPhone : Safari et l'icône de l'écran d'accueil n'ont pas la même mémoire, donc l'installation est proposée avant la première saisie.
 - Heures sup = total moins heures prévues (réglages, ou semaine par semaine dans « Ma semaine »). Absences non comptées. Jours fériés affichés, calculés.
 

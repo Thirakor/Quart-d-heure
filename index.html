@@ -47,8 +47,10 @@
 
   <section id="vueSemaine" aria-label="Semaine" hidden>
     <div class="bilan"><div id="bilanTotal"></div><div id="bilanDetail"></div></div>
+    <div id="mois"></div>
     <label class="prevu">Heures prévues cette semaine <select id="prevu"></select></label>
     <p id="etatEnvoi" role="status"></p>
+    <label class="coche"><input type="checkbox" id="parJour"> Ajouter une page par jour</label>
     <div id="pages"></div>
     <div class="exporter">
       <button type="button" class="plein" id="envoyer">Envoyer le PDF</button>
@@ -63,9 +65,10 @@
 </main>
 
 <section id="accueil" hidden>
-  <img src="icons/icon-192.png" alt="" width="64" height="64">
-  <h1>Tes heures, une case par quart d'heure</h1>
-  <p>Remplis ta journée au doigt. En fin de semaine, envoie ta feuille en PDF. Tout reste sur ton téléphone.</p>
+  <div class="affiche">
+    <h1>Remplis ta journée au doigt, envoie ta semaine en PDF</h1>
+    <div id="aGrille" aria-hidden="true"></div>
+  </div>
   <div id="iphoneDabord" hidden>
     <h2>Sur iPhone, commence par l'installer</h2>
     <p>Sinon, l'iPhone peut effacer tes heures au bout de quelques semaines, et ce que tu saisis ici ne suivra pas dans l'appli installée.</p>
@@ -77,6 +80,7 @@
     <label>Prénom et nom <input id="aNom" autocomplete="name" maxlength="60" required></label>
     <fieldset id="aType"><legend>Une journée habituelle</legend></fieldset>
     <button class="plein">Commencer</button>
+    <p class="aide">Pas de compte. Tout reste sur ton téléphone.</p>
     <button type="button" class="lien" id="aReprendre">J'ai déjà une sauvegarde</button>
   </form>
 </section>

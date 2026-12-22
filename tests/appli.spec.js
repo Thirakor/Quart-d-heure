@@ -6,7 +6,7 @@ test.describe.configure({ mode: "parallel" });
 
 const RACINE = path.join(__dirname, ".."), ADRESSE = "http://appli.test/", V2 = "quart-d-heure-v2", V1 = "quart-d-heure-v1";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2" };
-const PROFIL = { nom: "Jean Dupont", entreprise: "", type: [[480, 720], [780, 1020]], hebdo: 2100 };
+const PROFIL = { nom: "Jean Dupont", entreprise: "", type: [[480, 720], [780, 1020]], hebdo: 2100, parJour: true };
 const MARDI = "2026-03-10";
 const P = (d, f, l = "", n = "") => ({ d: d * 60, f: f * 60, l, n });
 
@@ -50,7 +50,7 @@ test("1re ouverture : nom et journée habituelle, puis la feuille", async ({ pag
   await page.fill("#aNom", "Léa Petit");
   await page.click("text=Commencer");
   await expect(page.locator("#jourNom")).toHaveText("Mardi 10 mars");
-  expect((await stock(page)).profil).toEqual({ nom: "Léa Petit", entreprise: "", type: [[480, 720], [780, 1020]], hebdo: 0 });
+  expect((await stock(page)).profil).toEqual({ nom: "Léa Petit", entreprise: "", type: [[480, 720], [780, 1020]], hebdo: 0, parJour: true });
   await page.reload();
   await expect(page.locator("#jourNom")).toBeVisible();
   expect(erreurs).toEqual([]); expect(sorties).toEqual([]);
@@ -252,8 +252,37 @@ test("PDF : semaine très chargée, rien ne déborde ni ne se perd", async ({ pa
   await ouvrir(page, { jours });
   const r = await page.evaluate(() => { const p = Feuille.dessiner(donneesFeuille(ui.jour)); return { pages: p.length, bas: Math.max(...p.flat().map(o => o.k === "l" ? Math.max(o.y1, o.y2) : o.y + (o.h || 0))), t: p.flat().filter(o => o.k === "t").map(o => o.t) }; });
   expect(r.pages).toBeGreaterThan(1); expect(r.bas).toBeLessThanOrEqual(291);
-  for (let i = 1; i <= n; i++) expect(r.t.filter(x => x === "Client " + i)).toHaveLength(2); // dans la journée et dans les totaux
+  for (let i = 1; i <= n; i++) expect(r.t.filter(x => x === "Client " + i)).toHaveLength(3); // semaine, totaux, page du jour
   expect(r.t).toContain("Signature du salarié");
+});
+
+test("PDF : une page par jour, avec sa grille, et on peut s'en passer", async ({ page }) => {
+  await ouvrir(page, { jours: { [MARDI]: { b: [P(8, 9.5, "Garage", "Vidange"), P(22, 26)] }, "2026-03-12": { abs: { m: "Congé", q: "jour" } } } });
+  await page.click("#ongletSemaine");
+  await expect(page.locator("#pages svg")).toHaveCount(3); // la semaine, mardi, jeudi
+  const jour = await page.evaluate(() => { const o = Feuille.dessiner(donneesFeuille(ui.jour))[1]; return { t: o.filter(x => x.k === "t").map(x => x.t), encre: o.filter(x => x.k === "r" && x.h > 5).reduce((s, x) => s + x.w / 96, 0) }; });
+  expect(jour.t).toEqual(expect.arrayContaining(["Mardi 10 mars 2026", "5h30", "8h à 9h30", "Garage", "Vidange", "22h à 2h", "Page 2 sur 3"]));
+  expect(jour.encre).toBeCloseTo(5.5); // autant d'heures coloriées que d'heures comptées
+  await page.uncheck("#parJour");
+  await expect(page.locator("#pages svg")).toHaveCount(1);
+  await page.reload(); await page.click("#ongletSemaine");
+  await expect(page.locator("#pages svg")).toHaveCount(1); // choix retenu
+});
+
+test("récap du mois : du 1er au dernier jour, et les deux mois d'une semaine à cheval", async ({ page }) => {
+  await ouvrir(page, { jours: { "2026-02-28": { b: [P(8, 9)] }, "2026-03-01": { b: [P(8, 10)] }, "2026-03-31": { b: [P(8, 12)] }, "2026-03-12": { abs: { m: "RTT", q: "jour" } }, "2026-04-01": { b: [P(8, 11)] } } });
+  await page.click("#ongletSemaine");
+  await expect(page.locator("#mois p")).toHaveText(["Mars2 jours travaillés, 1 absence6h"]);
+  await page.evaluate(() => { ui.jour = "2026-03-30"; afficher(); });
+  await expect(page.locator("#mois b")).toHaveText(["6h", "3h"]);
+});
+
+test("accueil : pas de logo, et la grille suit les horaires choisis", async ({ page }) => {
+  await ouvrir(page, null);
+  await expect(page.locator("#accueil img")).toHaveCount(0);
+  await expect(page.locator("#aGrille .plein0")).toHaveCount(32);
+  await page.selectOption("#aType select >> nth=3", "1080");
+  await expect(page.locator("#aGrille .plein0")).toHaveCount(36);
 });
 
 test("rappel quand la semaine passée n'est pas envoyée", async ({ page }) => {
@@ -316,7 +345,7 @@ test("sécurité : des données piégées ou abîmées s'affichent comme du text
   const { erreurs } = await ouvrir(page, { profil: { ...PROFIL, nom: x }, encres: [null, 3], prevu: { n: 1 }, envois: { [MARDI]: 4 }, jours: { [MARDI]: { b: [P(8, 12, x, x), P(9, 10), { d: "a" }, null], abs: { m: x, q: "z" } }, bidon: 1, "2026-03-11": null } });
   await expect(total(page)).toHaveText("4h");
   await page.click("#ongletSemaine");
-  await expect(page.locator("#pages svg")).toHaveCount(1);
+  await expect(page.locator("#pages svg")).toHaveCount(2);
   expect(await page.evaluate(() => window.pirate)).toBeUndefined();
   expect(erreurs).toEqual([]);
 });
