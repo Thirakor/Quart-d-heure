@@ -117,7 +117,7 @@ const Feuille = (() => {
 
   function pdf(d) {
     const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4", compress: true });
-    doc.setProperties({ title: net("Heures " + d.titre), author: net(d.nom) });
+    doc.setProperties({ title: net("Heures, " + d.semaine.toLowerCase() + ", " + d.dates), author: net(d.nom) });
     dessiner(d).forEach((ops, i) => {
       if (i) doc.addPage();
       for (const o of ops) {

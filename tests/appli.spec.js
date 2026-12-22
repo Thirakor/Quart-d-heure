@@ -267,6 +267,8 @@ test("PDF : une page par jour, et on peut s'en passer", async ({ page }) => {
   expect(jour).toEqual(expect.arrayContaining(["Mardi 10 mars 2026", "5h30", "8h à 9h30", "Garage", "Vidange", "22h à 2h", "Page 2 sur 3, éditée le 10 mars 2026"]));
   const titres = () => page.evaluate(() => Feuille.dessiner(donneesFeuille(ui.jour)).map(o => o.find(x => x.k === "t").t));
   const enregistrer = async () => (await Promise.all([page.waitForEvent("download"), page.click("#enregistrer")]))[0].suggestedFilename();
+  const pdf = await page.evaluate(() => Feuille.pdf(donneesFeuille(ui.jour)).text());
+  expect(pdf).toContain("/Title (Heures, semaine 11, du 9 au 15 mars 2026)");
   await page.click("text=Récap semaine");
   await expect(page.locator("#pages svg")).toHaveCount(1);
   expect(await titres()).toEqual(["Semaine 11"]);

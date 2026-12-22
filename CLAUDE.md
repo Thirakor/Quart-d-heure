@@ -18,7 +18,7 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 ## Fichiers
 - `index.html` (page), `style.css`, `app.js` (données, écrans), `feuille.js` (PDF et aperçu), `installer.html` (fiche d'installation).
 - `sw.js` : hors ligne (réseau d'abord, copie gardée au bout de 3 s). Tout nouveau fichier est à ajouter dans `SHELL`.
-- `lib/` : jsPDF 2.5.1 (listé dans `.github/securite/bibliotheques.txt`). `fonts/` : Bricolage Grotesque (OFL).
+- `lib/` : jsPDF 4.2.1 (listé dans `.github/securite/bibliotheques.txt`). `fonts/` : Bricolage Grotesque (OFL).
 
 ## Données (`localStorage`, clé `quart-d-heure-v2`)
 - `{ v, profil:{nom, entreprise, type:[[début,fin],…], hebdo, pdf}, jours:{AAAA-MM-JJ:{b:[{id,d,f,l,n}], abs:{m,q}}}, prevu:{lundi:minutes}, envois:{lundi:{le,sig}}, encres:[lieux] }`

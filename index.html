@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script src="lib/jspdf-2.5.1.umd.min.js" defer></script>
+<script src="lib/jspdf-4.2.1.umd.min.js" defer></script>
 <script src="feuille.js" defer></script>
 <script src="app.js" defer></script>
 </head>
@@ -50,7 +50,7 @@
     <div id="mois"></div>
     <label class="prevu">Heures prévues cette semaine <select id="prevu"></select></label>
     <p id="etatEnvoi" role="status"></p>
-    <div class="choix" id="choixPdf" role="group" aria-label="Pages du PDF"><button type="button" data-v="tout">Les deux</button><button type="button" data-v="semaine">Récap semaine</button><button type="button" data-v="jours">Détail des jours</button></div>
+    <div id="choixPdf" role="group" aria-label="Pages du PDF"><button type="button" data-v="tout">Les deux</button><button type="button" data-v="semaine">Récap semaine</button><button type="button" data-v="jours">Détail des jours</button></div>
     <div id="pages"></div>
     <div class="exporter">
       <button type="button" class="plein" id="envoyer">Envoyer le PDF</button>
