@@ -212,8 +212,8 @@ function actions() {
   if (ui.debut != null) return z.replaceChildren(el("span", { className: "consigne", textContent: "Début à " + heure(ui.debut) + ". Touche le dernier quart d'heure." }), bouton("Annuler", "lien", () => { ui.debut = null; afficher(); }));
   if (sel) {
     // on vient de remplir : à qui sont ces heures ?
-    const l = lieuxRecents().slice(0, 6), rang = el("div", { className: "defilePuces" }, ...l.map(x => puce(x, sel.l === x, () => changer(() => { sel.l = sel.l === x ? "" : x; }), encre(x))));
-    return z.replaceChildren(...(l.length ? [rang] : []), bouton(l.length ? "Autre…" : "Ajouter un client ou une note", "trait fixe", () => ouvrirBloc(sel)), bouton("OK", "plein fixe", () => { ui.sel = null; afficher(); }));
+    const l = lieuxRecents().slice(0, 6), rang = el("div", { className: "defilePuces" }, ...l.map(x => puce(x, sel.l === x, () => { ui.sel = null; changer(() => mettre(k, b.map(y => y.id === sel.id ? { ...y, l: x } : y))); }, encre(x))), bouton("Autre…", "puce", () => ouvrirBloc(sel)));
+    return z.replaceChildren(l.length ? rang : bouton("Ajouter un client ou une note", "trait", () => ouvrirBloc(sel)), el("button", { type: "button", className: "rond", textContent: "×", "aria-label": "Sans client", onclick: () => { ui.sel = null; afficher(); } }));
   }
   const out = [], abse = bouton("Absent", "trait", ouvrirAbs), main = bouton("Saisir les heures", "trait", () => ouvrirBloc(null));
   if (!b.length && !abs(k)) {

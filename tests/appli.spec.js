@@ -123,7 +123,7 @@ test("client : proposé après avoir rempli ; modifier, noter, supprimer", async
   await glisser(page, 8, 9.75);
   await page.click("#actions .puce >> text=Garage");
   expect((await stock(page)).jours[MARDI].b[0].l).toBe("Garage");
-  await page.click("#actions >> text=OK");
+  await expect(page.locator("#actions")).toContainText("Saisir les heures"); // client choisi : c'est fini
   await toucher(page, 9);
   await expect(page.locator("#dBlocTitre")).toHaveText("2h");
   await page.click("#bFin button >> nth=1");
@@ -134,6 +134,15 @@ test("client : proposé après avoir rempli ; modifier, noter, supprimer", async
   await page.locator("#cases button").focus(); await page.keyboard.press("Enter"); // au clavier aussi
   await page.click("#bSuppr");
   await expect(total(page)).toHaveText("0h");
+});
+
+test("après avoir rempli, deux clients sont visibles en entier, et on peut s'en passer", async ({ page }) => {
+  await ouvrir(page, { jours: { "2026-03-09": { b: [P(8, 12, "Garage du Port"), P(13, 17, "Boulangerie Martin")] } } });
+  await glisser(page, 8, 9.75);
+  for (const i of [0, 1]) await expect(page.locator("#actions .puce").nth(i)).toBeInViewport({ ratio: 1 });
+  await page.click("#actions [aria-label='Sans client']");
+  await expect(page.locator("#actions")).toContainText("Saisir les heures");
+  await expect(total(page)).toHaveText("2h");
 });
 
 test("saisie par formulaire : fin avant début et chevauchement refusés, avec l'explication", async ({ page }) => {

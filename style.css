@@ -88,7 +88,8 @@ a{color:var(--e0)}
 #actions .consigne{flex:1 1 60%;font-weight:600;line-height:1.25}
 #actions .consigne+.lien{flex:none}
 #actions .defilePuces{flex:1 1 0;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
-#actions .fixe{flex:none}
+#actions .puce{padding:0 10px;font-size:15px}
+#actions .rond{flex:none;font-size:26px;line-height:1;color:var(--doux)}
 .puces{display:flex;flex-wrap:wrap;gap:8px}
 .puce{border:1.5px solid var(--c,var(--ligne));color:var(--c,var(--texte));background:var(--feuille);border-radius:6px;min-height:44px;padding:0 12px;font-weight:600;white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis;flex:none}
 .puce[aria-pressed=true]{background:var(--c,var(--e2));border-color:var(--c,var(--e2));color:var(--sur)}
