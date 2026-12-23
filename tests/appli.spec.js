@@ -280,7 +280,7 @@ test("accueil : pas de logo, et le tableau suit les horaires choisis", async ({ 
   await ouvrir(page, null);
   await expect(page.locator("#accueil img")).toHaveCount(0);
   await expect(page.locator("#aTableau .ligne")).toHaveText(["8h12h4h", "12h13hPause1h", "13h17h4h"]);
-  await page.selectOption("#aType select >> nth=3", "1080");
+  await page.selectOption("#aType select >> nth=1", "1080");
   await expect(page.locator("#aTableau .ligne").last()).toHaveText("13h18h5h");
 });
 
@@ -354,9 +354,25 @@ test("réglages : changés, et une journée habituelle impossible est refusée",
   await page.click("#ouvrirReglages");
   await page.selectOption("#rType select >> nth=1", "480"); await page.click("#dReg >> text=Valider");
   await expect(page.locator("#rErreur")).toBeVisible();
-  await page.selectOption("#rType select >> nth=1", "750"); await page.fill("#rEntreprise", "Chez Paul"); await page.click("#dReg >> text=Valider");
+  await page.selectOption("#rType select >> nth=1", "1020"); await page.selectOption("#rType select >> nth=2", "750"); await page.fill("#rEntreprise", "Chez Paul"); await page.click("#dReg >> text=Valider");
   expect((await stock(page)).profil).toMatchObject({ entreprise: "Chez Paul", type: [[480, 750], [780, 1020]] });
   expect(await textes(page)).toContain("Chez Paul");
+});
+
+test("journée habituelle : la journée, puis la pause (8h15 à 17h15, pause de 12h15 à 13h30)", async ({ page }) => {
+  await ouvrir(page);
+  const regler = async v => { for (const [i, h] of v.entries()) await page.selectOption("#rType select >> nth=" + i, String(h * 60)); await page.click("#dReg >> text=Valider"); };
+  const type = async () => (await stock(page)).profil.type.map(x => x.map(m => m / 60));
+  await page.click("#ouvrirReglages"); await regler([8.25, 17.25, 12.25, 13.5]);
+  expect(await type()).toEqual([[8.25, 12.25], [13.5, 17.25]]);
+  await page.click("#ouvrirReglages");
+  expect(await page.locator("#rType select").evaluateAll(l => l.map(s => s.value / 60))).toEqual([8.25, 17.25, 12.25, 13.5]);
+  await regler([8.25, 17.25, 18, 19]);
+  await expect(page.locator("#rErreur")).toHaveText("La pause doit être pendant ta journée, entre 8h15 et 17h15.");
+  await regler([21, 5, 1, 1.5]); // de nuit
+  expect(await type()).toEqual([[21, 25], [25.5, 29]]);
+  await page.click("#ouvrirReglages"); await page.uncheck("#rType input"); await page.click("#dReg >> text=Valider");
+  expect(await type()).toEqual([[21, 29]]);
 });
 
 test.describe("petit iPhone dans Safari", () => {

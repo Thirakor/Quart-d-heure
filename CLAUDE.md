@@ -31,6 +31,7 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - **Saisie en tableau** (23 déc. 2026) : une ligne par plage (début, fin, client ou note, durée), une frise au-dessus, « Ajouter des heures » ouvre le formulaire, toucher une ligne la modifie.
   La refonte se remplissait au doigt sur une feuille quadrillée : **refusé par la testeuse, « pas intuitif »**, retiré. Ne pas remettre de saisie par glissement. Le look bleu, lui, plaît : le garder.
 - Heures du formulaire : un menu (toutes les heures, au quart d'heure), **pas de boutons plus / moins** (trop long, demandé par l'utilisateur). Si le début dépasse la fin, la fin suit (`suivre`).
+- Journée habituelle (accueil et réglages) : on indique **la journée, puis la pause** (« De 8h15 à 17h15, pause de 12h15 à 13h30 »). Demander le matin puis l'après-midi a piégé l'utilisateur. Les données restent en deux plages (`profil.type`).
 - Jour vide : « Journée habituelle » et « Comme la veille » le remplissent en une touche (`raccourcis`).
 - **Pas de notion de pause** : la pause, c'est le blanc entre deux plages (la ligne « Pause » du tableau est calculée).
 - On ne passe jamais par-dessus des heures déjà prises, y compris la veille / le lendemain (`occupe`).
