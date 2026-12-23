@@ -28,12 +28,12 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - Toute modification passe par `changer()` (enregistre, et propose « Annuler »).
 
 ## Choix faits (et pourquoi)
-- Idée centrale : une feuille quadrillée, 1 ligne = 1 heure, 4 cases = 4 quarts d'heure, remplie au doigt (glisser, ou toucher la première puis la dernière case).
-  Tirer le bord d'une plage la rallonge / raccourcit ; la toucher l'ouvre. « Saisir les heures » fait la même chose par formulaire (précision, accessibilité).
-- **Pas de notion de pause** : la pause, c'est le blanc entre deux plages.
-- Un appui seul n'enregistre rien (évite les erreurs de poche). On ne passe jamais par-dessus des heures déjà prises, y compris la veille / le lendemain (`occupe`).
-- La feuille ne doit pas bouger pendant qu'on glisse (un test le vérifie) : la barre d'actions a une hauteur fixe.
-- **Design « lumière de l'ancienne »**, choisi par l'utilisateur (22 déc. 2026) sur deux propositions : fond éclairé turquoise / bleu / violet, vrai noir la nuit, cases arrondies, dégradés, une jauge par jour, barre du bas en pilule.
+- **Saisie en tableau** (23 déc. 2026) : une ligne par plage (début, fin, client ou note, durée), une frise au-dessus, « Ajouter des heures » ouvre le formulaire, toucher une ligne la modifie.
+  La refonte se remplissait au doigt sur une feuille quadrillée : **refusé par la testeuse, « pas intuitif »**, retiré. Ne pas remettre de saisie par glissement. Le look bleu, lui, plaît : le garder.
+- Jour vide : « Journée habituelle » et « Comme la veille » le remplissent en une touche (`raccourcis`).
+- **Pas de notion de pause** : la pause, c'est le blanc entre deux plages (la ligne « Pause » du tableau est calculée).
+- On ne passe jamais par-dessus des heures déjà prises, y compris la veille / le lendemain (`occupe`).
+- **Design « lumière de l'ancienne »**, choisi par l'utilisateur (22 déc. 2026) sur deux propositions : fond éclairé turquoise / bleu / violet, vrai noir la nuit, dégradés, une jauge par jour, barre du bas en pilule.
   Le premier look de la refonte (aplats pastel sur bleu marine, quadrillage de tableau, liens soulignés) a été jugé « dépassé », surtout en mode nuit. Toujours vérifier les deux modes.
 - Encres (`--g0` à `--g3`) : turquoise-bleu sans client, puis violet, rose, vert selon l'ordre d'arrivée des clients (`encres`). Orange hachuré : absence. Mode sombre automatique.
 - PDF : `Feuille.dessiner()` rend une liste de rectangles, cadres, traits et textes ; le PDF et l'aperçu (SVG) viennent de cette même liste. Une page A4 pour la semaine, la suite si besoin,
@@ -42,7 +42,7 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - Le PDF est **en liste, sobre, un seul bleu** (mise en page de la première version). Un essai avec cases et couleurs par client a été refusé par l'utilisateur : « trop chargé ».
 - Récap du mois dans « Ma semaine » (`recapMois`) : du 1er au dernier jour, sans heures sup ; deux lignes si la semaine est à cheval sur deux mois.
   Retirés pendant la refonte puis **redemandés par l'utilisateur** (22 déc. 2026), comme les pages par jour : ne plus les enlever.
-- Accueil : pas de logo (l'utilisateur n'aimait pas), mais la journée habituelle dessinée en direct (`dessinerAffiche`).
+- Accueil : pas de logo (l'utilisateur n'aimait pas), mais la journée habituelle dessinée en direct (`dessinerAffiche`, avec la même frise et le même tableau que l'appli).
 - iPhone : Safari et l'icône de l'écran d'accueil n'ont pas la même mémoire, donc l'installation est proposée avant la première saisie.
 - Heures sup = total moins heures prévues (réglages, ou semaine par semaine dans « Ma semaine »). Absences non comptées. Jours fériés affichés, calculés.
 

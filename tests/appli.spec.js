@@ -32,19 +32,14 @@ const stock = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), V2
 const heuresDu = async (page, jour = MARDI) => ((await stock(page)).jours?.[jour]?.b || []).map(b => [b.d / 60, b.f / 60]);
 const total = page => page.locator("#jourTotal");
 const textes = page => page.evaluate(() => Feuille.dessiner(donneesFeuille(ui.jour)).flat().filter(o => o.k === "t").map(o => o.t));
-// Le milieu de la case qui commence à l'heure « h » (8.25 = 8h15)
-async function caseDe(page, h) {
-  const r = await page.locator("#cases").boundingBox(), l = await page.locator("#heures div").allTextContents(), i = l.indexOf((Math.floor(h) % 24) + "h");
-  expect(i, h + "h est sur la feuille").toBeGreaterThanOrEqual(0);
-  return [r.x + r.width * ((h % 1) + .125), r.y + (r.height - 1) / l.length * (i + .5)];
+// Saisit une plage avec le formulaire (heures en décimal : 8.25 = 8h15)
+async function saisir(page, d, f) {
+  await page.click("#ajouter");
+  await page.selectOption("#bDebut select", String(d * 60)); await page.selectOption("#bFin select", String(f * 60)); await page.click("#bOk");
 }
-async function glisser(page, de, a) {
-  await page.mouse.move(...await caseDe(page, de)); await page.mouse.down();
-  await page.mouse.move(...await caseDe(page, a), { steps: 6 }); await page.mouse.up();
-}
-const toucher = async (page, h) => page.mouse.click(...await caseDe(page, h));
+const ligne = (page, i) => page.locator("#tableau button").nth(i);
 
-test("1re ouverture : nom et journée habituelle, puis la feuille", async ({ page }) => {
+test("1re ouverture : nom et journée habituelle, puis la journée", async ({ page }) => {
   const { erreurs, sorties } = await ouvrir(page, null);
   await expect(page.locator("#appli")).toBeHidden();
   await page.fill("#aNom", "Léa Petit");
@@ -61,46 +56,22 @@ test("rien d'une entreprise en particulier", async () => {
     expect(fs.readFileSync(path.join(RACINE, f), "utf8")).not.toMatch(/allin|note de frais|fiche OT|\bOT\b/i);
 });
 
-test("remplir au doigt : on glisse, c'est enregistré et retrouvé à la réouverture", async ({ page }) => {
+test("ajouter des heures : le tableau, le total et la pause, retrouvés à la réouverture", async ({ page }) => {
   const { erreurs } = await ouvrir(page);
-  await glisser(page, 8, 11.75);
+  await page.click("#ajouter"); await page.click("#bOk"); // proposé d'office : le matin habituel
   await expect(total(page)).toHaveText("4h");
-  await glisser(page, 16.75, 13.5); // à l'envers aussi
+  await saisir(page, 13.5, 17);
   await expect(total(page)).toHaveText("7h30");
-  expect(await heuresDu(page)).toEqual([[8, 12], [13.5, 17]]);
   await page.reload();
-  await expect(total(page)).toHaveText("7h30");
+  await expect(page.locator("#tableau > *")).toHaveText(["DébutFinClient ou noteDurée", "8h12h4h", "12h13h30Pause1h30", "13h3017h3h30"]);
+  await expect(page.locator("#frise i")).toHaveCount(2);
   expect(erreurs).toEqual([]);
 });
 
-test("pendant qu'on glisse, la feuille ne bouge pas sous le doigt et les heures s'affichent", async ({ page }) => {
-  await ouvrir(page);
-  const avant = await page.locator("#cases").boundingBox();
-  await page.mouse.move(...await caseDe(page, 8.25)); await page.mouse.down(); await page.mouse.move(...await caseDe(page, 10));
-  await expect(total(page)).toHaveText("8h15 à 10h15, 2h");
-  expect(await page.locator("#cases").boundingBox()).toEqual(avant);
-  await page.mouse.up();
-});
-
-test("remplir en touchant la première puis la dernière case ; un appui seul n'enregistre rien", async ({ page }) => {
-  await ouvrir(page);
-  await toucher(page, 9);
-  await expect(page.locator("#actions")).toContainText("Début à 9h");
-  expect(await heuresDu(page)).toEqual([]);
-  await toucher(page, 10.25);
-  expect(await heuresDu(page)).toEqual([[9, 10.5]]);
-});
-
-test("au doigt : jamais par-dessus des heures déjà saisies, et le bord se tire", async ({ page }) => {
-  await ouvrir(page, { jours: { [MARDI]: { b: [P(10, 12)] } } });
-  await glisser(page, 8, 14);
-  expect(await heuresDu(page)).toEqual([[8, 10], [10, 12]]);
-  await glisser(page, 11.75, 13.25); // rallonge par la fin
-  expect(await heuresDu(page)).toEqual([[8, 10], [10, 13.5]]);
-  await glisser(page, 8, 9); // raccourcit par le début
-  expect(await heuresDu(page)).toEqual([[9, 10], [10, 13.5]]);
-  await page.click("#message button");
-  expect(await heuresDu(page)).toEqual([[8, 10], [10, 13.5]]);
+test("rien à remplir au doigt : faire glisser sur la page n'enregistre rien", async ({ page }) => {
+  await ouvrir(page, { jours: { [MARDI]: { b: [P(8, 12)] } } });
+  await page.mouse.move(100, 300); await page.mouse.down(); await page.mouse.move(250, 500, { steps: 5 }); await page.mouse.up();
+  expect(await heuresDu(page)).toEqual([[8, 12]]);
 });
 
 test("journée habituelle en une touche, et on peut annuler", async ({ page }) => {
@@ -118,36 +89,28 @@ test("recopier le dernier jour saisi, avec ses clients", async ({ page }) => {
   expect((await stock(page)).jours[MARDI].b[0]).toMatchObject({ d: 420, f: 660, l: "Garage", n: "Vidange" });
 });
 
-test("client : proposé après avoir rempli ; modifier, noter, supprimer", async ({ page }) => {
-  await ouvrir(page, { jours: { "2026-03-09": { b: [P(8, 12, "Garage")] } } });
-  await glisser(page, 8, 9.75);
-  await page.click("#actions .puce >> text=Garage");
-  expect((await stock(page)).jours[MARDI].b[0].l).toBe("Garage");
-  await expect(page.locator("#actions")).toContainText("Saisir les heures"); // client choisi : c'est fini
-  await toucher(page, 9);
+test("client : proposé dans le formulaire ; modifier, noter, supprimer, récupérer", async ({ page }) => {
+  await ouvrir(page, { jours: { "2026-03-09": { b: [P(8, 12, "Garage")] }, [MARDI]: { b: [P(8, 10)] } } });
+  await ligne(page, 0).click();
   await expect(page.locator("#dBlocTitre")).toHaveText("2h");
+  await page.click("#bPuces >> text=Garage"); await page.click("#bOk");
+  expect((await stock(page)).jours[MARDI].b[0].l).toBe("Garage");
+  await ligne(page, 0).focus(); await page.keyboard.press("Enter"); // au clavier aussi
   await page.click("#bFin button >> nth=1");
   await expect(page.locator("#dBlocTitre")).toHaveText("2h15");
   await page.fill("#bLieu", "École"); await page.fill("#bNote", "Chaudière");
   await page.click("#bOk");
   expect((await stock(page)).jours[MARDI].b[0]).toMatchObject({ d: 480, f: 615, l: "École", n: "Chaudière" });
-  await page.locator("#cases button").focus(); await page.keyboard.press("Enter"); // au clavier aussi
-  await page.click("#bSuppr");
+  await expect(ligne(page, 0)).toHaveText("8h10h15ÉcoleChaudière2h15");
+  await ligne(page, 0).click(); await page.click("#bSuppr");
   await expect(total(page)).toHaveText("0h");
-});
-
-test("après avoir rempli, deux clients sont visibles en entier, et on peut s'en passer", async ({ page }) => {
-  await ouvrir(page, { jours: { "2026-03-09": { b: [P(8, 12, "Garage du Port"), P(13, 17, "Boulangerie Martin")] } } });
-  await glisser(page, 8, 9.75);
-  for (const i of [0, 1]) await expect(page.locator("#actions .puce").nth(i)).toBeInViewport({ ratio: 1 });
-  await page.click("#actions [aria-label='Sans client']");
-  await expect(page.locator("#actions")).toContainText("Saisir les heures");
-  await expect(total(page)).toHaveText("2h");
+  await page.click("#message button");
+  await expect(total(page)).toHaveText("2h15");
 });
 
 test("saisie par formulaire : fin avant début et chevauchement refusés, avec l'explication", async ({ page }) => {
   await ouvrir(page, { jours: { [MARDI]: { b: [P(8, 12)] } } });
-  await page.click("text=Saisir les heures");
+  await page.click("#ajouter");
   await expect(page.locator("#bDebut select")).toHaveValue("780"); // le trou suivant de la journée habituelle
   await page.selectOption("#bDebut select", "660"); await page.click("#bOk");
   await expect(page.locator("#bErreur")).toContainText("8h à 12h");
@@ -163,12 +126,12 @@ test("nuit : 21h à 5h compte sur le jour du début, jamais deux fois", async ({
   await expect(total(page)).toHaveText("8h");
   await page.click("#jours button >> nth=2");
   await expect(total(page)).toHaveText("0h");
-  await page.click("text=Saisir les heures");
+  await page.click("#ajouter");
   await page.selectOption("#bDebut select", "240"); await page.selectOption("#bFin select", "480"); await page.click("#bOk");
   await expect(page.locator("#bErreur")).toContainText("la veille");
   await page.selectOption("#bDebut select", "300"); await page.click("#bOk");
   await expect(total(page)).toHaveText("3h");
-  await expect(page.locator("#cases .pris").first()).toBeVisible();
+  await expect(page.locator("#nuit")).toHaveText("Jusqu'à 5h, c'est compté la veille.");
   expect(await textes(page)).toContain("21h à 5h");
 });
 
@@ -177,15 +140,17 @@ test("nuit avec une pause après minuit : rien ne se perd à la réouverture, et
   await page.click("text=Journée habituelle >> visible=true");
   await page.reload();
   await expect(total(page)).toHaveText("7h30");
-  await toucher(page, 27);
+  await ligne(page, 1).click();
   await expect(page.locator("#bDebut select")).toHaveValue("1530");
   await page.click("#bFin button >> nth=0"); await page.click("#bOk");
   expect(await heuresDu(page)).toEqual([[21, 25], [25.5, 28.75]]);
 });
 
-test("nuit : au doigt, on passe minuit sans prendre les heures du lendemain", async ({ page }) => {
+test("nuit : on ne prend pas les heures du lendemain", async ({ page }) => {
   await ouvrir(page, { profil: { ...PROFIL, type: [[1260, 1740]] }, jours: { "2026-03-11": { b: [P(4, 6)] } } });
-  await glisser(page, 22, 5);
+  await saisir(page, 22, 29);
+  await expect(page.locator("#bErreur")).toContainText("le lendemain");
+  await page.selectOption("#bFin select", String(28 * 60)); await page.click("#bOk");
   expect(await heuresDu(page)).toEqual([[22, 28]]);
 });
 
@@ -228,7 +193,7 @@ test("PDF : enregistré, vrai fichier, et l'appli sait si la semaine a changé d
   expect(d.suggestedFilename()).toBe("Heures-2026-semaine-11-Jean-Dupont.pdf");
   expect(fs.readFileSync(await d.path()).subarray(0, 5).toString()).toBe("%PDF-");
   await expect(page.locator("#etatEnvoi")).toContainText("enregistrée le 10 mars");
-  await page.click("#ongletJour"); await glisser(page, 14, 15); await page.click("#ongletSemaine");
+  await page.click("#ongletJour"); await saisir(page, 14, 15.25); await page.click("#ongletSemaine");
   await expect(page.locator("#etatEnvoi")).toContainText("Modifiée depuis");
   expect(erreurs).toEqual([]);
 });
@@ -301,12 +266,12 @@ test("récap du mois : du 1er au dernier jour, et les deux mois d'une semaine à
   await expect(page.locator("#mois b")).toHaveText(["6h", "3h"]);
 });
 
-test("accueil : pas de logo, et la grille suit les horaires choisis", async ({ page }) => {
+test("accueil : pas de logo, et le tableau suit les horaires choisis", async ({ page }) => {
   await ouvrir(page, null);
   await expect(page.locator("#accueil img")).toHaveCount(0);
-  await expect(page.locator("#aGrille .plein0")).toHaveCount(32);
+  await expect(page.locator("#aTableau .ligne")).toHaveText(["8h12h4h", "12h13hPause1h", "13h17h4h"]);
   await page.selectOption("#aType select >> nth=3", "1080");
-  await expect(page.locator("#aGrille .plein0")).toHaveCount(36);
+  await expect(page.locator("#aTableau .ligne").last()).toHaveText("13h18h5h");
 });
 
 test("rappel quand la semaine passée n'est pas envoyée", async ({ page }) => {

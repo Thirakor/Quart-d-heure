@@ -1,7 +1,7 @@
 # Quart d'heure
 
 Une appli toute simple pour noter ses **heures de travail** chaque jour et envoyer sa feuille en PDF chaque semaine.
-La journée est une feuille quadrillée : **une case = un quart d'heure**, on la remplit au doigt. La pause, c'est ce qu'on laisse blanc.
+La journée est un tableau : **une ligne par plage d'heures** (début, fin, client ou note, durée), au quart d'heure près. La pause, c'est le blanc entre deux lignes.
 
 - Pas de compte. Tout reste **sur le téléphone** : la page ne peut rien envoyer ailleurs (`Content-Security-Policy`).
 - Le PDF de la semaine (jours, heures, clients ou lieux, absences, heures sup, signatures) s'envoie ou s'enregistre depuis « Ma semaine », au choix : le récap de la semaine, le détail des jours, ou les deux.

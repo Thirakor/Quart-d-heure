@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Quart d'heure</title>
-<meta name="description" content="Tes heures de travail, une case par quart d'heure, et le PDF de la semaine.">
+<meta name="description" content="Tes heures de travail, au quart d'heure près, et le PDF de la semaine.">
 <meta name="theme-color" content="#d8f4ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a2c30" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -37,12 +37,13 @@
     <div id="rappel" hidden></div>
     <div class="titreJour"><h1 id="jourNom"></h1><output id="jourTotal" aria-live="polite"></output></div>
     <div id="absence" hidden></div>
-    <div id="cadre">
-      <div class="minutes" aria-hidden="true"><span>:00</span><span>:15</span><span>:30</span><span>:45</span></div>
-      <div id="defile"><div id="feuille"><div id="heures" aria-hidden="true"></div><div id="cases"></div></div></div>
-      <div class="etendre"><button type="button" id="plusTot">Plus tôt</button><button type="button" id="plusTard">Plus tard</button></div>
+    <div id="defile">
+      <div id="frise" class="frise" aria-hidden="true" hidden></div>
+      <p id="nuit" class="aide" hidden></p>
+      <div id="tableau" class="tableau" hidden></div>
+      <div id="vide" hidden></div>
     </div>
-    <div id="actions"></div>
+    <div id="actions"><button type="button" class="plein" id="ajouter">Ajouter des heures</button><button type="button" class="trait" id="absent">Absent</button></div>
   </section>
 
   <section id="vueSemaine" aria-label="Semaine" hidden>
@@ -68,8 +69,8 @@
 
 <section id="accueil" hidden>
   <div class="affiche">
-    <h1>Remplis ta journée au doigt, envoie ta semaine en PDF</h1>
-    <div id="aGrille" aria-hidden="true"></div>
+    <h1>Note tes heures chaque jour, envoie ta semaine en PDF</h1>
+    <div aria-hidden="true"><div id="aFrise" class="frise"></div><div id="aTableau" class="tableau"></div></div>
   </div>
   <div id="iphoneDabord" hidden>
     <h2>Sur iPhone, commence par l'installer</h2>

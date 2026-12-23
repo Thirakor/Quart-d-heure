@@ -1,4 +1,4 @@
-/* Quart d'heure. Une journée = une feuille quadrillée ; une case = un quart d'heure ; ce qu'on laisse blanc n'est pas compté.
+/* Quart d'heure. Une journée = un tableau : une ligne par plage d'heures ; le blanc entre deux lignes, c'est la pause.
    Les heures sont en minutes depuis minuit. Une fin après minuit dépasse 1440 et reste comptée sur le jour où l'on a commencé. */
 "use strict";
 const $ = id => document.getElementById(id);
@@ -114,7 +114,7 @@ function garder() {
 // Toute modification passe par ici. « annulable » : le texte du message qui propose de revenir en arrière.
 function changer(f, annulable) {
   const avant = JSON.stringify(etat); f();
-  if (garder() && annulable) message(annulable, () => { etat = JSON.parse(avant); garder(); ui.sel = null; afficher(); });
+  if (garder() && annulable) message(annulable, () => { etat = JSON.parse(avant); garder(); afficher(); });
   afficher();
 }
 
@@ -166,74 +166,38 @@ function message(t, annuler) {
 const bouton = (t, c, f) => el("button", { type: "button", className: c, textContent: t, onclick: f });
 
 /* ---------- écran « Ma journée » ---------- */
-const ui = { jour: aujourdhui(), vu: aujourdhui(), ecran: "jour", sel: null, debut: null, trace: null, tot: 0, tard: 0, neuf: new Set() };
+const ui = { jour: aujourdhui(), vu: aujourdhui(), ecran: "jour", neuf: null };
 
-// Heures affichées sur la feuille : la journée habituelle et ce qui est saisi, avec un peu de marge
-function fenetre(k) {
-  const t = [...(etat.profil.type.length ? etat.profil.type.map(([d, f]) => ({ d, f })) : [{ d: 480, f: 1020 }]), ...blocs(k)];
-  let a = Math.floor(Math.min(...t.map(x => x.d)) / 60) - 1, b = Math.ceil(Math.max(...t.map(x => x.f)) / 60) + 1;
-  while (b - a < 12) { b++; if (b - a < 12) a--; }
-  return [Math.max(0, a - ui.tot), Math.min(36, b + ui.tard)];
+// La frise : la journée d'un coup d'œil. De 7h à 19h au moins ; un jour qui ne contient qu'une nuit commence à son début.
+function frise(z, b) {
+  z.hidden = !b.length; if (z.hidden) return;
+  const d = b[0].d, f = b.at(-1).f, a = Math.floor((d >= 720 && f > JOUR ? d : Math.min(420, d)) / 60), h = Math.max(19, Math.ceil(f / 60)) - a, pas = h > 14 ? 3 : 2;
+  z.replaceChildren(el("div", { className: "piste" }, ...b.map(x => el("i", { style: { left: (x.d / 60 - a) / h * 100 + "%", width: (x.f - x.d) / .6 / h + "%", "--c": `var(--g${encre(x.l)})` } }))),
+    el("div", { className: "echelle" }, ...Array.from({ length: Math.floor(h / pas) + 1 }, (_, i) => el("span", { textContent: (a + i * pas) % 24 + "h", style: { left: i * pas / h * 100 + "%", transform: i ? `translateX(${i * pas === h ? -100 : -50}%)` : "none" } }))));
 }
-
-function segments(b, a, z, c, o = {}) {
-  // une plage occupe plusieurs lignes : un morceau par heure
-  const out = [], d = Math.max(b.d, a * 60), f = Math.min(b.f, z * 60);
-  for (let h = Math.floor(d / 60); h * 60 < f; h++) { const x = Math.max(d, h * 60), y = Math.min(f, h * 60 + 60); if (y > x) out.push([h, x - h * 60, y - x]); }
-  if (!out.length) return [];
-  let i = out.findIndex(s => s[2] === 60); if (i < 0) i = out.reduce((m, s, n) => s[2] > out[m][2] ? n : m, 0);
-  const lignes = o.textes || [b.l, bornes(b)].filter(Boolean), t = {};
-  if (lignes.length > 1 && out[i + 1]?.[2] === 60) { t[i] = lignes[0]; t[i + 1] = lignes[1]; } else t[i] = lignes.join(", ");
-  // coins arrondis : ceux du bloc, y compris quand il commence ou finit au milieu d'une heure
-  const der = out.length - 1, tard = out[0][1] > 0, tot = out[der][1] + out[der][2] < 60;
-  const coins = n => (n === 0 ? " deb hg hd" : "") + (n === der ? " fin bg bd" : "") + (n === 1 && tard ? " hg" : "") + (n === der - 1 && tot ? " bd" : "");
-  return out.map(([h, x, w], n) => el(b.id && !n ? "button" : "div", {
-    className: "seg " + (c || "") + coins(n) + (t[n] ? " texte" : ""), textContent: t[n] || "",
-    ...(b.id && !n ? { type: "button", "aria-label": bornes(b) + ", " + duree(b.f - b.d) + (b.l ? ", " + b.l : "") + ". Modifier", onclick: e => { if (!e.detail) ouvrirBloc(b); } } : { "aria-hidden": "true" }),
-    style: { left: x / .6 + "%", width: w / .6 + "%", top: `calc(var(--rh)*${h - a})`, "--c": `var(--g${encre(b.l)})`, "--x": x / 15, "--i": n },
-  }));
+// Les lignes du tableau. « ouvrir » : ce que fait un appui sur une ligne (rien sur l'accueil).
+function lignes(b, ouvrir) {
+  return b.flatMap((x, i) => {
+    const pause = i ? x.d - b[i - 1].f : 0;
+    return [...(pause ? [el("div", { className: "ligne blanc" }, el("span", { textContent: heure(b[i - 1].f) }), el("span", { textContent: heure(x.d) }), el("span", { textContent: "Pause" }), el("span", { textContent: duree(pause) }))] : []),
+      el(ouvrir ? "button" : "div", { className: "ligne", style: { "--c": `var(--e${encre(x.l)})` }, ...(ouvrir && { type: "button", "aria-label": bornes(x) + ", " + duree(x.f - x.d) + (x.l ? ", " + x.l : "") + (x.n ? ", " + x.n : "") + ". Modifier", onclick: () => ouvrir(x) }) },
+        el("b", { textContent: heure(x.d) }), el("b", { textContent: heure(x.f) }), el("span", { className: "qui" }, x.l && el("b", { textContent: x.l }), x.n && el("small", { textContent: x.n })), el("b", { textContent: duree(x.f - x.d) }))];
+  });
 }
-
-function dessinerCases() {
-  const k = ui.jour, [a, z] = fenetre(k), cases = $("cases"), vide = !blocs(k).length && !abs(k) && !ui.trace && ui.debut == null;
-  const n = z - a, rh = Math.min(46, Math.max(22, Math.floor(($("defile").clientHeight - 1) / n)));
-  $("cadre").style.setProperty("--rh", rh + "px"); cases.style.height = rh * n + 1 + "px"; cases.style.setProperty("--q", cases.clientWidth / 4 + "px");
-  $("heures").replaceChildren(...Array.from({ length: n }, (_, i) => el("div", { textContent: (a + i) % 24 + "h", className: a + i >= 24 ? "demain" : "" })));
-  const segs = [];
-  if (vide && !ferie(k) && date(k).getDay() % 6) etat.profil.type.forEach(([d, f]) => libres(k, d, f).forEach(([x, y]) => segs.push(...segments({ d: x, f: y }, a, z, "type", { textes: [bornes({ d: x, f: y })] }))));
-  occupe(k).filter(o => o.quand).forEach(o => segs.push(...segments(o, a, z, "pris", { textes: [o.quand] })));
-  blocs(k).filter(b => b.id !== ui.trace?.id).forEach(b => segs.push(...segments(b, a, z, ui.neuf.has(b.id) ? "neuf" : "")));
-  if (ui.trace) segs.push(...segments(ui.trace, a, z, "brouillon"));
-  else if (ui.debut != null) segs.push(...segments({ d: ui.debut, f: ui.debut + 15 }, a, z, "brouillon", { textes: [""] }));
-  cases.replaceChildren(...segs); ui.neuf.clear();
-  const t = ui.trace;
-  $("jourTotal").textContent = t ? heure(t.d) + " à " + heure(t.f) + ", " + duree(t.f - t.d) : duree(totalJour(k));
-}
+const entete = () => el("div", { className: "entete", "aria-hidden": "true" }, ...["Début", "Fin", "Client ou note", "Durée"].map(t => el("span", { textContent: t })));
 
 function derniereJournee(k) { for (let i = 1; i <= 7; i++) { const j = plusJours(k, -i); if (blocs(j).length) return j; } return null; }
 const memesHeures = (b, t) => b.length === t.length && b.every((x, i) => x.d === t[i][0] && x.f === t[i][1]) && b.every(x => !x.l && !x.n);
 function remplir(liste, texte) {
   const k = ui.jour, neufs = liste.flatMap(b => libres(k, b.d, b.f).map(([d, f]) => ({ id: idNeuf(), d, f, l: b.l || "", n: b.n || "" })));
-  neufs.forEach(b => ui.neuf.add(b.id)); ui.sel = null; ui.debut = null;
   changer(() => mettre(k, [...blocs(k), ...neufs]), texte);
 }
-function actions() {
-  const k = ui.jour, z = $("actions"), b = blocs(k), sel = b.find(x => x.id === ui.sel);
-  if (ui.debut != null) return z.replaceChildren(el("span", { className: "consigne", textContent: "Début à " + heure(ui.debut) + ". Touche le dernier quart d'heure." }), bouton("Annuler", "lien", () => { ui.debut = null; afficher(); }));
-  if (sel) {
-    // on vient de remplir : à qui sont ces heures ?
-    const l = lieuxRecents().slice(0, 6), rang = el("div", { className: "defilePuces" }, ...l.map(x => puce(x, sel.l === x, () => { ui.sel = null; changer(() => mettre(k, b.map(y => y.id === sel.id ? { ...y, l: x } : y))); }, encre(x))), bouton("Autre…", "puce", () => ouvrirBloc(sel)));
-    return z.replaceChildren(l.length ? rang : bouton("Ajouter un client ou une note", "trait", () => ouvrirBloc(sel)), el("button", { type: "button", className: "rond", textContent: "×", "aria-label": "Sans client", onclick: () => { ui.sel = null; afficher(); } }));
-  }
-  const out = [], abse = bouton("Absent", "trait", ouvrirAbs), main = bouton("Saisir les heures", "trait", () => ouvrirBloc(null));
-  if (!b.length && !abs(k)) {
-    const t = etat.profil.type, j = derniereJournee(k);
-    if (t.length) out.push(bouton("Journée habituelle", "plein", () => remplir(t.map(([d, f]) => ({ d, f })), "Journée remplie")));
-    if (j && !memesHeures(blocs(j), t)) out.push(bouton("Comme " + (j === plusJours(k, -1) ? "la veille" : fmt(j, { weekday: "long" })), "trait", () => remplir(blocs(j), "Journée recopiée")));
-    if (out.length < 2) out.push(main);
-  } else out.push(main);
-  if (!abs(k)) out.push(abse);
-  z.replaceChildren(...out);
+// Jour vide : le remplir en une touche
+function raccourcis(k) {
+  const t = etat.profil.type.map(([d, f]) => ({ d, f })), j = derniereJournee(k), z = [], choix = (titre, b, f) => el("button", { type: "button", className: "choixJour", onclick: f }, el("b", { textContent: titre }), el("span", { textContent: b.map(bornes).join(", ") }));
+  if (t.length) z.push(choix("Journée habituelle", t, () => remplir(t, "Journée remplie")));
+  if (j && !memesHeures(blocs(j), etat.profil.type)) z.push(choix("Comme " + (j === plusJours(k, -1) ? "la veille" : fmt(j, { weekday: "long" })), blocs(j), () => remplir(blocs(j), "Journée recopiée")));
+  return z;
 }
 
 function lieuxRecents() {
@@ -252,59 +216,16 @@ function afficherJour() {
   const p = plusJours(lundi(aujourdhui()), -7), r = $("rappel");
   r.hidden = !(k === aujourdhui() && totalSemaine(p) && !etat.envois[p]);
   if (!r.hidden) r.replaceChildren(el("span", { textContent: "La semaine " + numSemaine(p) + " n'est pas encore envoyée." }), bouton("Voir", "lien", () => { ui.jour = p; ui.ecran = "semaine"; afficher(); }));
-  $("plusTot").disabled = fenetre(k)[0] <= 0; $("plusTard").disabled = fenetre(k)[1] >= 36;
-  $("plusTot").style.visibility = $("plusTot").disabled ? "hidden" : ""; $("plusTard").style.visibility = $("plusTard").disabled ? "hidden" : "";
-  actions(); dessinerCases();
+  const b = blocs(k), nuit = blocs(plusJours(k, -1)).at(-1), T = $("tableau"); // la nuit de la veille déborde sur ce matin : on le dit
+  $("jourTotal").textContent = duree(totalJour(k)); frise($("frise"), b);
+  $("nuit").hidden = !(nuit?.f > JOUR); if (!$("nuit").hidden) $("nuit").textContent = "Jusqu'à " + heure(nuit.f) + ", c'est compté la veille.";
+  T.hidden = !b.length; T.replaceChildren(entete(), ...lignes(b, ouvrirBloc));
+  $("vide").hidden = !!b.length || !!a; $("vide").replaceChildren(el("p", { textContent: "Rien de saisi ce jour." }), ...raccourcis(k));
+  $("absent").hidden = !!a;
+  if (ui.neuf) { T.querySelectorAll("button")[b.findIndex(x => x.id === ui.neuf)]?.scrollIntoView({ block: "nearest" }); ui.neuf = null; }
 }
-
-/* Remplir au doigt : glisser, ou toucher la première puis la dernière case. Partir du bord d'une plage déjà remplie la rallonge ou la raccourcit. */
-let doigt = null;
-function caseSous(e) {
-  const r = $("cases").getBoundingClientRect(), [a, z] = fenetre(ui.jour), rh = (r.height - 1) / (z - a);
-  const h = Math.min(z - a - 1, Math.max(0, Math.floor((e.clientY - r.top) / rh))), q = Math.min(3, Math.max(0, Math.floor((e.clientX - r.left) / r.width * 4)));
-  return (a + h) * 60 + q * 15;
-}
-// De la case « ancre » à la case « c », sans jamais passer sur des heures déjà prises
-function etendue(ancre, c, sauf) {
-  let d = ancre, f = ancre + 15;
-  const pris = occupe(ui.jour, sauf), libre = m => !pris.some(o => m >= o.d && m < o.f);
-  while (f <= c && libre(f) && f - d < DUREE_MAX) f += 15;
-  while (d > c && d - 15 >= 0 && libre(d - 15) && f - d < DUREE_MAX) d -= 15;
-  return { d, f };
-}
-$("cases").addEventListener("pointerdown", e => {
-  if (doigt || e.button) return;
-  const c = caseSous(e), b = blocs(ui.jour).find(x => c >= x.d && c < x.f), pris = !b && occupe(ui.jour).find(o => c >= o.d && c < o.f);
-  if (pris) return message("Ces heures sont déjà comptées " + (pris.quand.includes("veille") ? "la veille." : "le lendemain."));
-  const nuit = blocs(ui.jour).some(x => x.f >= JOUR); // la nuit a commencé avant minuit : on peut la continuer après une pause
-  if (!b && c >= JOUR && ui.debut == null && !nuit) return message("Ces heures sont celles du lendemain : commence avant minuit, ou change de jour.");
-  doigt = { id: e.pointerId, c, b, ancre: !b ? c : c === b.d && b.f - b.d > 15 ? b.f - 15 : c === b.f - 15 ? b.d : null, bouge: false };
-  $("cases").setPointerCapture(e.pointerId);
-});
-$("cases").addEventListener("pointermove", e => {
-  if (!doigt || e.pointerId !== doigt.id) return;
-  const c = caseSous(e);
-  if (c === doigt.c && !doigt.bouge || doigt.ancre == null) return;
-  doigt.bouge = true; ui.debut = null; ui.sel = null;
-  const t = etendue(doigt.ancre, c, doigt.b?.id);
-  if ((ui.trace && t.d === ui.trace.d && t.f === ui.trace.f)) return;
-  ui.trace = { ...(doigt.b || { l: "", n: "" }), ...t }; dessinerCases();
-});
-$("cases").addEventListener("pointerup", e => {
-  if (!doigt || e.pointerId !== doigt.id) return;
-  const { c, b, bouge } = doigt, t = ui.trace; doigt = null; ui.trace = null;
-  if (bouge && t) return poser(t, b);
-  if (bouge) return afficher();
-  if (b) { ui.debut = null; return ouvrirBloc(b); }
-  if (ui.debut == null) { ui.debut = c; ui.sel = null; return afficher(); }
-  const a = ui.debut; ui.debut = null; poser({ ...etendue(a, c), l: "", n: "" });
-});
-$("cases").addEventListener("pointercancel", () => { doigt = null; ui.trace = null; afficher(); });
-$("cases").addEventListener("contextmenu", e => e.preventDefault());
-function poser(t, ancien) {
-  const n = { id: ancien?.id || idNeuf(), d: t.d, f: t.f, l: t.l, n: t.n };
-  ui.sel = n.id; changer(() => mettre(ui.jour, [...blocs(ui.jour).filter(b => b.id !== n.id), n]), ancien ? "Heures changées" : null);
-}
+$("ajouter").onclick = () => ouvrirBloc(null);
+$("absent").onclick = () => ouvrirAbs();
 
 /* ---------- écran « Ma semaine » ---------- */
 function donneesFeuille(k) {
@@ -376,11 +297,11 @@ function ouvrirBloc(b) {
   if ($("dBloc").open) return;
   enCours = b; let d, f;
   if (b) ({ d, f } = b); else {
-    // premier trou dans la journée habituelle, sinon une heure après la dernière plage
-    const t = etat.profil.type.flatMap(([x, y]) => libres(ui.jour, x, y))[0], der = Math.max(480, ...blocs(ui.jour).map(x => x.f));
+    // premier vrai trou (1h ou plus) dans la journée habituelle, sinon une heure après la dernière plage
+    const t = etat.profil.type.flatMap(([x, y]) => libres(ui.jour, x, y)).find(([x, y]) => y - x >= 60), der = Math.max(480, ...blocs(ui.jour).map(x => x.f));
     [d, f] = t || (der < JOUR ? [der, der + 60] : [480, 540]);
   }
-  sDeb.value = d; sFin.value = f; $("bLieu").value = b?.l || ""; $("bNote").value = b?.n || ""; $("bSuppr").hidden = !b;
+  sDeb.value = d; sFin.value = f; $("bLieu").value = b?.l || ""; $("bNote").value = b?.n || ""; $("bSuppr").hidden = !b; $("bOk").textContent = b ? "Valider" : "Ajouter";
   titreBloc(); pucesBloc(); $("dBloc").showModal();
 }
 $("dBloc").firstElementChild.onsubmit = e => {
@@ -388,10 +309,10 @@ $("dBloc").firstElementChild.onsubmit = e => {
   const err = f <= d ? "La fin doit être après le début. Pour une nuit, choisis une heure « lendemain »." : f - d > DUREE_MAX ? "Plus de 16h d'affilée : vérifie le début et la fin."
     : gene ? (gene.quand ? "Une partie de ces heures est déjà comptée " + (gene.quand.includes("veille") ? "la veille" : "le lendemain") + "." : "Ça chevauche les heures de " + bornes(gene) + ".") : "";
   if (err) { e.preventDefault(); $("bErreur").textContent = err; $("bErreur").hidden = false; return; }
-  const n = { id: enCours?.id || idNeuf(), d, f, l: txt($("bLieu").value, 80), n: txt($("bNote").value, 200) }; ui.sel = null; ui.debut = null;
+  const n = { id: enCours?.id || idNeuf(), d, f, l: txt($("bLieu").value, 80), n: txt($("bNote").value, 200) }; ui.neuf = n.id;
   changer(() => mettre(k, [...blocs(k).filter(b => b.id !== n.id), n]));
 };
-$("bSuppr").onclick = () => { const b = enCours; $("dBloc").close(); ui.sel = null; changer(() => mettre(ui.jour, blocs(ui.jour).filter(x => x.id !== b.id)), bornes(b) + " supprimé"); };
+$("bSuppr").onclick = () => { const b = enCours; $("dBloc").close(); changer(() => mettre(ui.jour, blocs(ui.jour).filter(x => x.id !== b.id)), bornes(b) + " supprimé"); };
 
 const MOTIFS = ["Congé", "RTT", "Récup", "Repos", "Maladie", "Formation"];
 function pucesAbs() { $("absMotifs").replaceChildren(...MOTIFS.map(m => puce(m, $("absMotif").value.trim() === m, () => { $("absMotif").value = m; $("absErreur").hidden = true; pucesAbs(); }))); }
@@ -404,7 +325,7 @@ function ouvrirAbs() {
 $("dAbs").firstElementChild.onsubmit = e => {
   const m = txt($("absMotif").value, 40), q = $("absQuand").querySelector("input:checked")?.value || "", k = ui.jour;
   if (!m) { e.preventDefault(); $("absErreur").textContent = "Choisis un motif."; $("absErreur").hidden = false; return; }
-  const efface = q === "jour" && blocs(k).length; ui.sel = null; ui.debut = null;
+  const efface = q === "jour" && blocs(k).length;
   changer(() => mettre(k, efface ? [] : blocs(k), { m, q }), efface ? "Les heures du jour ont été retirées" : null);
 };
 $("absRetirer").onclick = () => { $("dAbs").close(); changer(() => mettre(ui.jour, blocs(ui.jour), null), "Absence retirée"); };
@@ -453,14 +374,12 @@ $("fichier").onchange = async e => {
 };
 
 /* ---------- navigation et affichage ---------- */
-function aller(k) { ui.jour = k; ui.sel = ui.debut = ui.trace = null; ui.tot = ui.tard = 0; afficher(); }
+function aller(k) { ui.jour = k; afficher(); $("defile").scrollTop = 0; }
 $("semMoins").onclick = () => aller(plusJours(ui.jour, -7));
 $("semPlus").onclick = () => aller(plusJours(ui.jour, 7));
 $("retourAuj").onclick = () => aller(aujourdhui());
-$("plusTot").onclick = () => { ui.tot += 2; afficher(); $("defile").scrollTop = 0; };
-$("plusTard").onclick = () => { ui.tard += 2; afficher(); $("defile").scrollTop = 1e4; };
 $("ongletJour").onclick = () => { ui.ecran = "jour"; afficher(); };
-$("ongletSemaine").onclick = () => { ui.ecran = "semaine"; ui.sel = ui.debut = null; afficher(); };
+$("ongletSemaine").onclick = () => { ui.ecran = "semaine"; afficher(); };
 
 function afficher() {
   const pret = !!etat.profil; $("appli").hidden = !pret; $("accueil").hidden = pret;
@@ -484,14 +403,12 @@ const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test
 if (iphone && !installee) { $("iphoneDabord").hidden = false; $("formAccueil").hidden = true; }
 $("continuerIci").onclick = () => { $("iphoneDabord").hidden = true; $("formAccueil").hidden = false; };
 champsType("aType", []);
-// L'affiche de l'accueil : la journée habituelle, case par case, à jour dès qu'on change une heure
+// L'affiche de l'accueil : la journée habituelle comme elle sera dans l'appli, à jour dès qu'on change une heure
 function dessinerAffiche() {
   const t = $("aType").lire(); if (!t) return;
-  let a = Math.max(0, Math.floor(t[0][0] / 60) - 1), z = Math.ceil(t.at(-1)[1] / 60) + 1, i = 0; z = Math.max(z, a + 11);
-  const c = []; for (let h = a; h < z; h++) { c.push(el("span", { textContent: (h - a) % 2 ? "" : h % 24 + "h" })); for (let q = 0; q < 4; q++) { const m = h * 60 + q * 15, p = t.some(([d, f]) => m >= d && m < f); c.push(el("i", p ? { className: "plein0", style: { "--i": i++, "--x": q } } : {})); } }
-  $("aGrille").replaceChildren(...c);
+  const b = t.map(([d, f]) => ({ d, f })); frise($("aFrise"), b); $("aTableau").replaceChildren(entete(), ...lignes(b));
 }
-dessinerAffiche(); $("aType").addEventListener("change", () => { $("aGrille").classList.add("pose"); dessinerAffiche(); });
+dessinerAffiche(); $("aType").addEventListener("change", dessinerAffiche);
 $("formAccueil").onsubmit = e => {
   e.preventDefault(); const type = $("aType").lire(), nom = txt($("aNom").value, 60);
   if (!nom || !type) return message(nom ? ERR_TYPE : "Indique ton nom : il est imprimé sur la feuille.");
@@ -499,10 +416,9 @@ $("formAccueil").onsubmit = e => {
 };
 
 if (etat.profil && !lire(CLE)) garder(); // heures de la première version reprises ; l'original n'est pas effacé
-new ResizeObserver(() => { if (etat.profil && ui.ecran === "jour" && !doigt) dessinerCases(); }).observe($("defile"));
 document.addEventListener("visibilitychange", () => { // rouverte un autre jour : on revient à aujourd'hui
   if (!document.hidden && ui.vu !== aujourdhui()) { ui.vu = aujourdhui(); if (!document.querySelector("dialog[open]")) { ui.ecran = "jour"; aller(ui.vu); } }
 });
-addEventListener("storage", e => { if (e.key === CLE && lire(CLE)) { etat = nettoyer(lire(CLE)); ui.sel = null; afficher(); } }); // ouverte deux fois : on reste d'accord
+addEventListener("storage", e => { if (e.key === CLE && lire(CLE)) { etat = nettoyer(lire(CLE)); afficher(); } }); // ouverte deux fois : on reste d'accord
 if ("serviceWorker" in navigator && /^http/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
 afficher();
