@@ -1,7 +1,7 @@
 {
   "name": "Quart d'heure",
   "short_name": "Quart d'heure",
-  "description": "Tes heures de travail, une case par quart d'heure, et le PDF de la semaine",
+  "description": "Tes heures de travail, au quart d'heure près, et le PDF de la semaine",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
