@@ -144,9 +144,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;margin:0;accent-co
 .choix{display:flex;flex-wrap:wrap;gap:4px 16px}
 .choix label{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500}
 .bornes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.pas{display:grid;grid-template-columns:42px 1fr 42px;border-radius:14px;background:var(--verre);margin-top:5px;overflow:hidden}
-.pas button{border:0;background:none;font-size:24px;line-height:1;min-height:52px;color:var(--e0)}
-.pas select{border-radius:0;background:none;padding:0;text-align:center;text-align-last:center;font-weight:800;appearance:none;-webkit-appearance:none}
+.bornes select{min-height:64px;padding:0 34px 0 16px;font-size:24px;font-weight:800;letter-spacing:-.03em;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--e0) 50%),linear-gradient(-45deg,transparent 50%,var(--e0) 50%);background-size:7px 7px;background-position:right 21px center,right 14px center;background-repeat:no-repeat}
 .deux{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--fenetre);color:var(--texte);border-radius:26px 26px 0 0}

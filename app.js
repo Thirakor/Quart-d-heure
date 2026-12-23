@@ -279,18 +279,17 @@ $("envoyer").onclick = () => sortir(true);
 $("enregistrer").onclick = () => sortir(false);
 
 /* ---------- formulaires ---------- */
-const optHeure = m => el("option", { value: m, textContent: heure(m) + (m >= JOUR ? " (lendemain)" : "") });
-// Choix d'une heure : liste, avec − et + pour avancer d'un quart d'heure
-function pas(id, titre, min, max, quand) {
-  const s = el("select", { "aria-label": titre }); for (let m = min; m <= max; m += 15) s.append(optHeure(m));
-  const va = n => { const v = +s.value + n; if (v >= min && v <= max) { s.value = v; quand(); } };
-  s.onchange = quand;
-  $(id).replaceChildren(el("b", { textContent: titre }), el("div", { className: "pas" }, el("button", { type: "button", textContent: "−", "aria-label": titre + " un quart d'heure plus tôt", onclick: () => va(-15) }), s, el("button", { type: "button", textContent: "+", "aria-label": titre + " un quart d'heure plus tard", onclick: () => va(15) })));
-  return s;
+// Choix d'une heure : le menu du téléphone, de quart d'heure en quart d'heure
+function menuHeure(id, titre, min, max, quand) {
+  const s = el("select", { onchange: quand }), nuit = el("optgroup", { label: "Le lendemain" });
+  for (let m = min; m <= max; m += 15) (m < JOUR ? s : nuit).append(el("option", { value: m, textContent: heure(m) }));
+  s.append(nuit); $(id).replaceChildren(el("label", {}, titre + " ", el("span", { className: "opt", textContent: "le lendemain" }), s)); return s;
 }
 let enCours = null;
-const sDeb = pas("bDebut", "Début", 0, MAX - 15, () => titreBloc()), sFin = pas("bFin", "Fin", 15, MAX, () => titreBloc());
-function titreBloc() { const m = +sFin.value - sDeb.value; $("dBlocTitre").textContent = m > 0 ? duree(m) : "Heures"; $("bErreur").hidden = true; }
+const sDeb = menuHeure("bDebut", "Début", 0, MAX - 15, () => { suivre(); titreBloc(); }), sFin = menuHeure("bFin", "Fin", 15, MAX, () => titreBloc());
+// Début choisi après la fin : la fin suit, à la fin de la journée habituelle si possible, sinon une heure plus tard
+function suivre() { const d = +sDeb.value, h = etat.profil.type.at(-1)?.[1]; if (+sFin.value <= d) sFin.value = h > d && h - d <= DUREE_MAX ? h : Math.min(MAX, d + 60); }
+function titreBloc() { for (const s of [sDeb, sFin]) s.previousElementSibling.hidden = +s.value < JOUR; const m = +sFin.value - sDeb.value; $("dBlocTitre").textContent = m > 0 ? duree(m) : "Heures"; $("bErreur").hidden = true; }
 function pucesBloc() { $("bPuces").replaceChildren(...lieuxRecents().slice(0, 6).map(l => puce(l, $("bLieu").value.trim() === l, () => { $("bLieu").value = $("bLieu").value.trim() === l ? "" : l; pucesBloc(); }, encre(l)))); }
 $("bLieu").oninput = pucesBloc;
 function ouvrirBloc(b) {
@@ -306,7 +305,7 @@ function ouvrirBloc(b) {
 }
 $("dBloc").firstElementChild.onsubmit = e => {
   const d = +sDeb.value, f = +sFin.value, k = ui.jour, gene = occupe(k, enCours?.id).find(o => d < o.f && f > o.d);
-  const err = f <= d ? "La fin doit être après le début. Pour une nuit, choisis une heure « lendemain »." : f - d > DUREE_MAX ? "Plus de 16h d'affilée : vérifie le début et la fin."
+  const err = f <= d ? "La fin doit être après le début. Pour une nuit, choisis une heure plus bas dans le menu, sous « Le lendemain »." : f - d > DUREE_MAX ? "Plus de 16h d'affilée : vérifie le début et la fin."
     : gene ? (gene.quand ? "Une partie de ces heures est déjà comptée " + (gene.quand.includes("veille") ? "la veille" : "le lendemain") + "." : "Ça chevauche les heures de " + bornes(gene) + ".") : "";
   if (err) { e.preventDefault(); $("bErreur").textContent = err; $("bErreur").hidden = false; return; }
   const n = { id: enCours?.id || idNeuf(), d, f, l: txt($("bLieu").value, 80), n: txt($("bNote").value, 200) }; ui.neuf = n.id;

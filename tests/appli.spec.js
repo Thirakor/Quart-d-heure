@@ -96,7 +96,7 @@ test("client : proposé dans le formulaire ; modifier, noter, supprimer, récup�
   await page.click("#bPuces >> text=Garage"); await page.click("#bOk");
   expect((await stock(page)).jours[MARDI].b[0].l).toBe("Garage");
   await ligne(page, 0).focus(); await page.keyboard.press("Enter"); // au clavier aussi
-  await page.click("#bFin button >> nth=1");
+  await page.selectOption("#bFin select", "615");
   await expect(page.locator("#dBlocTitre")).toHaveText("2h15");
   await page.fill("#bLieu", "École"); await page.fill("#bNote", "Chaudière");
   await page.click("#bOk");
@@ -114,10 +114,20 @@ test("saisie par formulaire : fin avant début et chevauchement refusés, avec l
   await expect(page.locator("#bDebut select")).toHaveValue("780"); // le trou suivant de la journée habituelle
   await page.selectOption("#bDebut select", "660"); await page.click("#bOk");
   await expect(page.locator("#bErreur")).toContainText("8h à 12h");
-  await page.selectOption("#bDebut select", "1080"); await page.click("#bOk");
+  await page.selectOption("#bFin select", "600"); await page.click("#bOk");
   await expect(page.locator("#bErreur")).toContainText("après le début");
-  await page.selectOption("#bFin select", "1140"); await page.click("#bOk");
+  await page.selectOption("#bDebut select", "1080"); await page.click("#bOk"); // la fin suit, une heure plus tard
   await expect(total(page)).toHaveText("5h");
+});
+
+test("après-midi seule : on choisit 15h dans le menu, la fin suit à la fin de la journée habituelle", async ({ page }) => {
+  await ouvrir(page);
+  await page.click("#ajouter");
+  await expect(page.locator("#dBloc .bornes button")).toHaveCount(0); // pas de plus ni de moins
+  await page.selectOption("#bDebut select", "900");
+  await expect(page.locator("#dBlocTitre")).toHaveText("2h");
+  await page.click("#bOk");
+  expect(await heuresDu(page)).toEqual([[15, 17]]);
 });
 
 test("nuit : 21h à 5h compte sur le jour du début, jamais deux fois", async ({ page }) => {
@@ -142,7 +152,7 @@ test("nuit avec une pause après minuit : rien ne se perd à la réouverture, et
   await expect(total(page)).toHaveText("7h30");
   await ligne(page, 1).click();
   await expect(page.locator("#bDebut select")).toHaveValue("1530");
-  await page.click("#bFin button >> nth=0"); await page.click("#bOk");
+  await page.selectOption("#bFin select", "1725"); await page.click("#bOk");
   expect(await heuresDu(page)).toEqual([[21, 25], [25.5, 28.75]]);
 });
 
