@@ -17,6 +17,7 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 
 ## Fichiers
 - `index.html` (page), `style.css`, `app.js` (données, écrans), `feuille.js` (PDF et aperçu), `installer.html` (fiche d'installation).
+- `animations.js` et `animations.css` : tout ce qui bouge, et rien d'autre. Sans eux, l'appli marche pareil (un test le vérifie).
 - `sw.js` : hors ligne (réseau d'abord, copie gardée au bout de 3 s). Tout nouveau fichier est à ajouter dans `SHELL`.
 - `lib/` : jsPDF 4.2.1 (listé dans `.github/securite/bibliotheques.txt`). `fonts/` : Manrope (OFL), graisses 500, 700 et 800.
 
@@ -47,6 +48,15 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - Accueil : pas de logo (l'utilisateur n'aimait pas), mais la journée habituelle dessinée en direct (`dessinerAffiche`, avec la même frise et le même tableau que l'appli).
 - iPhone : Safari et l'icône de l'écran d'accueil n'ont pas la même mémoire, donc l'installation est proposée avant la première saisie.
 - Heures sup = total moins heures prévues (réglages, ou semaine par semaine dans « Ma semaine »). Absences non comptées. Jours fériés affichés, calculés.
+
+## Animations (23 déc. 2026)
+- Demande de l'utilisateur, avec les mouvements gratuits de **transitions.dev** (usage libre, y compris dans une appli vendue ; ne pas y copier les « Pro »).
+- `afficher()` redessine l'écran comme avant : `anim.releve()` note ce qui était affiché juste avant, puis anime ce qui a changé. On **va** ailleurs : le contenu glisse dans ce sens ;
+  on **modifie** : la ligne s'ouvre ou se replie, la frise et la jauge se remplissent, les chiffres du total tournent. Ne rien animer d'autre : ça doit rester discret.
+- Durées et courbes : les variables en haut de `animations.css` (le JS les relit). Tout est coupé si le téléphone demande de réduire les animations.
+- Fermer une fenêtre : toujours `anim.fermer(d)`, jamais `d.close()`. Elle ne répond plus pendant qu'elle redescend (double appui sur « Supprimer »).
+- Le total : le vrai texte est juste tout de suite ; les chiffres qui tournent sont un décor posé dessus, puis retiré.
+- iPhone : poser la courbe sur l'image de départ (`jouer`), pas sur l'animation entière, sinon Safari l'ignore.
 
 ## Ancien compteur de testeurs et avis (Supabase)
 - L'appli n'envoie plus rien (la page l'interdit : `connect-src 'self'`). Le schéma `quart_d_heure` (projet « Bases pannes Valtra ») et `supabase/avis.sql` existent toujours ; ne rien supprimer sans demander.
