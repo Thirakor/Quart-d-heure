@@ -1,0 +1,136 @@
+/* Quart d'heure : l'allure de tout ce qui bouge (le déclenchement est dans animations.js).
+   Mouvements, durées et courbes : transitions.dev (Jakub Antalik), usage libre, y compris dans une appli vendue.
+   Sans ce fichier, l'appli s'affiche pareil, sans mouvement. Pour ralentir ou accélérer, tout se règle ici. */
+:root{
+  --ease-smooth-out:cubic-bezier(.22,1,.36,1);
+  --page-slide-dur:250ms;--page-slide-distance:12px; /* changer de jour, de semaine ou d'écran */
+  --tabs-dur:250ms; /* le fond du choix en cours, qui glisse */
+  --sheet-open-dur:400ms;--sheet-close-dur:250ms; /* les fenêtres qui montent du bas */
+  --modal-open-dur:250ms;--modal-close-dur:150ms;--modal-scale:.96; /* la feuille en grand */
+  --rows-enter:250ms;--rows-exit:150ms;--rows-collapse:200ms;--rows-distance:4px;--rows-flash-dur:1200ms;--rows-flash:var(--choisi); /* une ligne d'heures */
+  --digit-dur:600ms;--digit-exit-dur:155ms;--digit-enter-delay:50ms;--digit-stagger:40ms;--digit-start-scale:.7;--digit-peak:1.03; /* les chiffres du total */
+  --progress-dur:400ms;--progress-stagger:90ms; /* la frise et les jauges qui se remplissent */
+  --resize-dur:300ms; /* ce qui change de place ou de taille */
+  --stagger-dur:500ms;--stagger-stagger:40ms;--stagger-distance:12px;--stagger-blur:3px; /* ce qui apparaît morceau par morceau */
+  --text-swap-dur:250ms;--text-swap-translate-y:4px;--text-swap-blur:2px; /* un texte remplacé par un autre */
+  --toast-open:350ms;--toast-close:250ms;--toast-distance:16px;--toast-blur:2px;--toast-scale:.97; /* les messages */
+  --shake-distance:6px;--shake-overshoot:4px;--shake-dur:280ms;--error-dur:280ms; /* une erreur */
+  --done-swap:200ms;--done-hold:1300ms;--check-path-dur:500ms;--check-path-delay:80ms; /* la coche du PDF */
+  --chips-enter:200ms;--chips-scale:.9;--chips-blur:3px; /* le bouton « Aujourd'hui » */
+  --acc-dur:250ms; /* la ligne « pause » des réglages */
+  --press-dur:80ms;--press-release:150ms;--press-scale:.97;--press-icon-scale:.95;--press-hover-out:200ms; /* l'appui sur un bouton */
+}
+
+/* Appui : le bouton s'enfonce sous le doigt, puis revient */
+.plein,.trait,.petit,.rond,.puce,.choixJour,#pages button{transition:scale var(--press-release) var(--ease-smooth-out),background-color var(--press-hover-out) ease}
+.plein:active,.trait:active,.petit:active,.puce:active,.choixJour:active,#pages button:active{scale:var(--press-scale);transition-duration:var(--press-dur)}
+.rond:active{scale:var(--press-icon-scale);transition-duration:var(--press-dur)}
+
+/* Le choix en cours : son fond est un calque à part, qui part de l'ancien choix et glisse jusqu'au nouveau */
+#jours,.bas,#choixPdf{isolation:isolate}
+#jours button,.bas button,#choixPdf button{position:relative}
+#jours [aria-current],.bas [aria-current],#choixPdf [aria-pressed=true]{background:none;box-shadow:none}
+#jours [aria-current]::before,.bas [aria-current]::before,#choixPdf [aria-pressed=true]::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:0;width:100%;border-radius:inherit}
+#jours [aria-current]::before{background:var(--verre);box-shadow:inset 0 0 0 1px var(--ligne)}
+.bas [aria-current]::before{background:var(--choisi)}
+#choixPdf [aria-pressed=true]::before{background:var(--g0)}
+.bas button,#choixPdf button{transition:color var(--tabs-dur) var(--ease-smooth-out)}
+
+/* Fenêtres : elles montent du bas, et redescendent avant de se fermer (« data-state=closed », posé par animations.js) */
+dialog{--fermeture:var(--sheet-close-dur)}
+dialog[open]{animation:t-sheet-in var(--sheet-open-dur) var(--ease-smooth-out)}
+dialog[open]::backdrop{animation:t-fade-in var(--sheet-open-dur,400ms) cubic-bezier(.22,1,.36,1)}
+dialog[data-state=closed]{animation:t-sheet-out var(--sheet-close-dur) var(--ease-smooth-out) forwards;pointer-events:none}
+dialog[data-state=closed]::backdrop{animation:t-fade-out var(--sheet-close-dur,250ms) cubic-bezier(.22,1,.36,1) forwards}
+#dPage{--fermeture:var(--modal-close-dur)}
+#dPage[open]{animation:t-modal-in var(--modal-open-dur) var(--ease-smooth-out)}
+#dPage[data-state=closed]{animation:t-modal-out var(--modal-close-dur) var(--ease-smooth-out) forwards}
+@keyframes t-sheet-in{from{translate:0 calc(100% + 16px)}}
+@keyframes t-sheet-out{to{translate:0 calc(100% + 16px)}}
+@keyframes t-modal-in{from{opacity:0;scale:var(--modal-scale)}}
+@keyframes t-modal-out{to{opacity:0;scale:var(--modal-scale)}}
+@keyframes t-fade-in{from{opacity:0}}
+@keyframes t-fade-out{to{opacity:0}}
+
+/* Une ligne d'heures : elle ouvre sa place puis s'éclaire un instant ; retirée, elle s'efface puis sa place se referme */
+.t-row{display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--rows-enter) var(--ease-smooth-out)}
+.t-row[data-state=closed]{grid-template-rows:0fr;transition:grid-template-rows var(--rows-collapse) var(--ease-smooth-out) var(--rows-exit)}
+.t-row-clip{min-height:0;overflow:hidden}
+.t-row .ligne{transition:opacity var(--rows-enter) var(--ease-smooth-out),translate var(--rows-enter) var(--ease-smooth-out),background-color var(--press-hover-out) ease}
+.t-row .ligne:active{transition-duration:var(--rows-enter),var(--rows-enter),0s}
+.t-row[data-state=closed] .ligne{opacity:0;translate:0 calc(var(--rows-distance)*-1);transition:opacity var(--rows-exit) ease-out,translate var(--rows-exit) ease-out}
+.t-row[data-pose],.t-row[data-pose] .ligne{transition:none!important}
+.t-row[data-new] .ligne{animation:t-row-flash var(--rows-flash-dur) ease-out}
+@keyframes t-row-flash{from{background-color:var(--rows-flash)}to{background-color:transparent}}
+
+/* Le total : les anciens chiffres sortent, les nouveaux arrivent avec un petit rebond (vers le haut si le total monte, vers le bas s'il baisse).
+   C'est un décor posé sur le vrai texte, caché le temps du mouvement ; le dégradé est recalé lettre par lettre (--x, --w). */
+.titreJour,.bilan,.tete{position:relative}
+#appli{overflow-x:clip}
+[data-anime]{background:none!important;color:transparent!important}
+.t-digit-group{--digit-distance:calc(.52em*var(--sens,1));--digit-lift:calc(.125em*var(--sens,1));--digit-blur:max(.067em,.171em - 2.1px);position:absolute;pointer-events:none}
+.t-digit,.t-digit-old{position:absolute;top:0;white-space:pre;will-change:transform,opacity,filter}
+.titreJour .t-digit,.titreJour .t-digit-old,.bilan .t-digit,.bilan .t-digit-old{padding:0 .1em;margin:0 -.1em;background:linear-gradient(90deg,var(--t0),var(--t1)) calc(var(--x) + .1em) 0/var(--w) 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent}
+.t-digit-group .t-digit{animation:t-digit-in var(--digit-dur) linear both;animation-delay:calc(var(--digit-stagger)*var(--digit-i,0) + var(--digit-enter-delay) + var(--retard,0ms))}
+.t-digit-group .t-digit-old{animation:t-digit-out var(--digit-exit-dur) linear both;animation-delay:calc(var(--digit-stagger)*var(--digit-i,0) + var(--retard,0ms))}
+.t-digit-group .t-digit[data-same]{animation:none}
+@keyframes t-digit-in{
+  0%{transform:translateY(var(--digit-distance)) scale(var(--digit-start-scale));opacity:0;filter:blur(var(--digit-blur))}
+  5%{transform:translateY(calc(var(--digit-distance)*.941 + var(--digit-lift)*.216)) scale(var(--digit-start-scale));opacity:.059;filter:blur(var(--digit-blur))}
+  10%{transform:translateY(calc(var(--digit-distance)*.755 + var(--digit-lift)*.648)) scale(var(--digit-start-scale));opacity:.245;filter:blur(var(--digit-blur))}
+  15%{transform:translateY(calc(var(--digit-distance)*.475 + var(--digit-lift)*.972)) scale(var(--digit-start-scale));opacity:.525;filter:blur(var(--digit-blur))}
+  20%{transform:translateY(calc(var(--digit-distance)*.206 + var(--digit-lift)*.792)) scale(calc(1 + (var(--digit-start-scale) - 1)*.792));opacity:.794;filter:blur(calc(var(--digit-blur)*.9))}
+  25%{transform:translateY(calc(var(--digit-distance)*.041 + var(--digit-lift)*.392)) scale(calc(1 + (var(--digit-start-scale) - 1)*.392));opacity:.959;filter:blur(calc(var(--digit-blur)*.75))}
+  30%{transform:translateY(calc(var(--digit-lift)*.033)) scale(calc(1 + (var(--digit-start-scale) - 1)*.033));opacity:1;filter:blur(calc(var(--digit-blur)*.6))}
+  35%{transform:translateY(calc(var(--digit-lift)*-.194)) scale(calc(1 + (var(--digit-peak) - 1)*.711));filter:blur(calc(var(--digit-blur)*.45))}
+  40%{transform:translateY(calc(var(--digit-lift)*-.272)) scale(var(--digit-peak));filter:blur(calc(var(--digit-blur)*.3))}
+  45%{transform:translateY(calc(var(--digit-lift)*-.238)) scale(calc(1 + (var(--digit-peak) - 1)*.87));filter:blur(calc(var(--digit-blur)*.15))}
+  50%{transform:translateY(calc(var(--digit-lift)*-.146)) scale(calc(1 + (var(--digit-peak) - 1)*.535));filter:blur(0)}
+  55%{transform:translateY(calc(var(--digit-lift)*-.05)) scale(calc(1 + (var(--digit-peak) - 1)*.183))}
+  60%{transform:translateY(calc(var(--digit-lift)*.019)) scale(calc(1 + (var(--digit-peak) - 1)*-.069))}
+  70%{transform:translateY(calc(var(--digit-lift)*.051)) scale(calc(1 + (var(--digit-peak) - 1)*-.187))}
+  80%{transform:translateY(calc(var(--digit-lift)*.016)) scale(calc(1 + (var(--digit-peak) - 1)*-.057))}
+  90%{transform:translateY(calc(var(--digit-lift)*-.004)) scale(1)}
+  100%{transform:none;opacity:1;filter:blur(0)}
+}
+@keyframes t-digit-out{
+  0%{transform:none;opacity:1;filter:blur(0)}
+  30%{transform:translateY(calc(var(--digit-distance)*-.112)) scale(calc(1 + (var(--digit-start-scale) - 1)*.112));opacity:1;filter:blur(calc(var(--digit-blur)*.112))}
+  50%{transform:translateY(calc(var(--digit-distance)*-.5)) scale(calc(1 + (var(--digit-start-scale) - 1)*.5));opacity:.833;filter:blur(calc(var(--digit-blur)*.5))}
+  70%{transform:translateY(calc(var(--digit-distance)*-.888)) scale(calc(1 + (var(--digit-start-scale) - 1)*.888));opacity:.187;filter:blur(calc(var(--digit-blur)*.888))}
+  100%{transform:translateY(calc(var(--digit-distance)*-1)) scale(var(--digit-start-scale));opacity:0;filter:blur(var(--digit-blur))}
+}
+
+/* Messages : ils montent en apparaissant, et s'effacent plus vite */
+#message{opacity:0;transform:translateY(var(--toast-distance)) scale(var(--toast-scale));filter:blur(var(--toast-blur));pointer-events:none;transition:opacity var(--toast-close) var(--ease-smooth-out),transform var(--toast-close) var(--ease-smooth-out),filter var(--toast-close) var(--ease-smooth-out)}
+#message.is-open{opacity:1;transform:none;filter:none;pointer-events:auto;transition-duration:var(--toast-open)}
+
+/* Erreur : le champ à corriger tremble une fois */
+.is-shaking{animation:t-input-shake var(--shake-dur) linear}
+@keyframes t-input-shake{
+  0%{transform:translateX(0);animation-timing-function:var(--ease-smooth-out)}
+  28.57%{transform:translateX(var(--shake-distance));animation-timing-function:var(--ease-smooth-out)}
+  57.14%{transform:translateX(calc(var(--shake-distance)*-1));animation-timing-function:var(--ease-smooth-out)}
+  78.57%{transform:translateX(var(--shake-overshoot));animation-timing-function:var(--ease-smooth-out)}
+  100%{transform:translateX(0)}
+}
+
+/* PDF parti : une coche se dessine à la place du texte du bouton, puis le texte revient */
+.fait>span,.fait>svg{transition:opacity var(--done-swap) ease-in-out,scale var(--done-swap) ease-in-out,filter var(--done-swap) ease-in-out}
+.fait[data-state=done]>span,.fait:not([data-state=done])>svg{opacity:0;scale:.6;filter:blur(2px)}
+.fait[data-state=done]>svg{opacity:1}
+.fait path{stroke-dasharray:20;stroke-dashoffset:20}
+.fait[data-state=done] path{stroke-dashoffset:0;transition:stroke-dashoffset var(--check-path-dur) var(--ease-smooth-out) var(--check-path-delay)}
+
+/* « Avec une pause » : la ligne s'ouvre et se referme */
+.pli,.pli[data-open=false]{display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--acc-dur) var(--ease-smooth-out)}
+.pli[data-open=false]{grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows var(--acc-dur) var(--ease-smooth-out),visibility 0s linear var(--acc-dur)}
+.pli>div{min-height:0;overflow:hidden;padding:0 5px;margin:0 -5px;transition:opacity var(--acc-dur) var(--ease-smooth-out),filter var(--acc-dur) var(--ease-smooth-out)}
+.pli[data-open=false]>div{opacity:0;filter:blur(2px)}
+
+/* Téléphone réglé sur « Réduire les animations » : plus rien ne bouge */
+@media (prefers-reduced-motion:reduce){
+  *,::before,::after,::backdrop{animation:none!important;transition:none!important}
+  :active{scale:none!important}
+  #message{transform:none;filter:none}
+}

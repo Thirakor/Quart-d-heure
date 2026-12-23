@@ -5,6 +5,9 @@ const $ = id => document.getElementById(id);
 const CLE = "quart-d-heure-v2", CLE_V1 = "quart-d-heure-v1";
 const JOUR = 1440, MAX = 2160; // une journée peut déborder jusqu'au lendemain midi
 const DUREE_MAX = 960; // 16 h d'affilée : au-delà, c'est une erreur de saisie
+// Tout ce qui bouge est dans animations.js. S'il n'a pas pu se charger, l'appli marche pareil, sans mouvement.
+const anim = typeof Anim === "object" ? Anim : { releve: () => () => {}, journee: () => () => {}, accueil() {}, monter() {}, noter() {}, chiffres() {}, secouer() {}, fait() {},
+  fermer: d => d.close(), erreur: p => { p.hidden = false; }, montrer: m => { m.hidden = false; m.classList.add("is-open"); }, cacher: m => { m.hidden = true; } };
 
 /* ---------- dates et heures ---------- */
 const deux = n => String(n).padStart(2, "0");
@@ -112,11 +115,13 @@ function garder() {
   catch { message("Pas enregistré : la mémoire du téléphone est pleine. Crée un fichier de sauvegarde dans les réglages."); return false; }
 }
 // Toute modification passe par ici. « annulable » : le texte du message qui propose de revenir en arrière.
+// « Annuler » remet tout comme avant cette modification-là : dès qu'il y en a une autre, il s'en va (sinon, il l'effacerait aussi).
 function changer(f, annulable) {
-  const avant = JSON.stringify(etat); f();
+  const avant = JSON.stringify(etat); f(); finAnnuler();
   if (garder() && annulable) message(annulable, () => { etat = JSON.parse(avant); garder(); afficher(); });
   afficher();
 }
+function finAnnuler() { const m = $("message"); if (!m.lastElementChild.hidden) anim.cacher(m); }
 
 const blocs = k => etat.jours[k]?.b || [];
 const abs = k => etat.jours[k]?.abs || null;
@@ -160,8 +165,8 @@ function el(n, props = {}, ...enfants) {
 let finMessage;
 function message(t, annuler) {
   const m = $("message"), b = m.lastElementChild;
-  m.firstElementChild.textContent = t; b.hidden = !annuler; b.onclick = () => { m.hidden = true; annuler(); };
-  m.hidden = false; clearTimeout(finMessage); finMessage = setTimeout(() => m.hidden = true, annuler || t.length > 60 ? 6500 : 3000);
+  m.firstElementChild.textContent = t; b.hidden = !annuler; b.onclick = () => { anim.cacher(m); annuler(); };
+  anim.montrer(m); clearTimeout(finMessage); finMessage = setTimeout(() => anim.cacher(m), annuler || t.length > 60 ? 6500 : 3000);
 }
 const bouton = (t, c, f) => el("button", { type: "button", className: c, textContent: t, onclick: f });
 
@@ -172,19 +177,21 @@ const ui = { jour: aujourdhui(), vu: aujourdhui(), ecran: "jour", neuf: null };
 function frise(z, b) {
   z.hidden = !b.length; if (z.hidden) return;
   const d = b[0].d, f = b.at(-1).f, a = Math.floor((d >= 720 && f > JOUR ? d : Math.min(420, d)) / 60), h = Math.max(19, Math.ceil(f / 60)) - a, pas = h > 14 ? 3 : 2;
-  z.replaceChildren(el("div", { className: "piste" }, ...b.map(x => el("i", { style: { left: (x.d / 60 - a) / h * 100 + "%", width: (x.f - x.d) / .6 / h + "%", "--c": `var(--g${encre(x.l)})` } }))),
+  z.replaceChildren(el("div", { className: "piste" }, ...b.map((x, i) => el("i", { "data-cle": x.id || i, style: { left: (x.d / 60 - a) / h * 100 + "%", width: (x.f - x.d) / .6 / h + "%", "--c": `var(--g${encre(x.l)})` } }))),
     el("div", { className: "echelle" }, ...Array.from({ length: Math.floor(h / pas) + 1 }, (_, i) => el("span", { textContent: (a + i * pas) % 24 + "h", style: { left: i * pas / h * 100 + "%", transform: i ? `translateX(${i * pas === h ? -100 : -50}%)` : "none" } }))));
 }
 // Les lignes du tableau. « ouvrir » : ce que fait un appui sur une ligne (rien sur l'accueil).
+// Chacune est dans une enveloppe (rang) qui peut s'ouvrir et se replier ; sa clé dit laquelle c'est.
+const rang = (cle, ligne) => el("div", { className: "t-row", "data-cle": cle, "data-state": "open" }, el("div", { className: "t-row-clip" }, ligne));
 function lignes(b, ouvrir) {
   return b.flatMap((x, i) => {
-    const pause = i ? x.d - b[i - 1].f : 0;
-    return [...(pause ? [el("div", { className: "ligne blanc" }, el("span", { textContent: heure(b[i - 1].f) }), el("span", { textContent: heure(x.d) }), el("span", { textContent: "Pause" }), el("span", { textContent: duree(pause) }))] : []),
-      el(ouvrir ? "button" : "div", { className: "ligne", style: { "--c": `var(--e${encre(x.l)})` }, ...(ouvrir && { type: "button", "aria-label": bornes(x) + ", " + duree(x.f - x.d) + (x.l ? ", " + x.l : "") + (x.n ? ", " + x.n : "") + ". Modifier", onclick: () => ouvrir(x) }) },
-        el("b", { textContent: heure(x.d) }), el("b", { textContent: heure(x.f) }), el("span", { className: "qui" }, x.l && el("b", { textContent: x.l }), x.n && el("small", { textContent: x.n })), el("b", { textContent: duree(x.f - x.d) }))];
+    const pause = i ? x.d - b[i - 1].f : 0, cle = x.id || i;
+    return [...(pause ? [rang("pause " + cle, el("div", { className: "ligne blanc" }, el("span", { textContent: heure(b[i - 1].f) }), el("span", { textContent: heure(x.d) }), el("span", { textContent: "Pause" }), el("span", { textContent: duree(pause) })))] : []),
+      rang(cle, el(ouvrir ? "button" : "div", { className: "ligne", style: { "--c": `var(--e${encre(x.l)})` }, ...(ouvrir && { type: "button", "aria-label": bornes(x) + ", " + duree(x.f - x.d) + (x.l ? ", " + x.l : "") + (x.n ? ", " + x.n : "") + ". Modifier", onclick: () => ouvrir(x) }) },
+        el("b", { textContent: heure(x.d) }), el("b", { textContent: heure(x.f) }), el("span", { className: "qui" }, x.l && el("b", { textContent: x.l }), x.n && el("small", { textContent: x.n })), el("b", { textContent: duree(x.f - x.d) })))];
   });
 }
-const entete = () => el("div", { className: "entete", "aria-hidden": "true" }, ...["Début", "Fin", "Client ou note", "Durée"].map(t => el("span", { textContent: t })));
+const entete = () => el("div", { className: "entete", "data-cle": "entete", "aria-hidden": "true" }, ...["Début", "Fin", "Client ou note", "Durée"].map(t => el("span", { textContent: t })));
 
 function derniereJournee(k) { for (let i = 1; i <= 7; i++) { const j = plusJours(k, -i); if (blocs(j).length) return j; } return null; }
 const memesHeures = (b, t) => b.length === t.length && b.every((x, i) => x.d === t[i][0] && x.f === t[i][1]) && b.every(x => !x.l && !x.n);
@@ -272,7 +279,7 @@ async function sortir(partager) {
   catch (e) { console.error(e); return message("Le PDF n'a pas pu être fait. Ferme l'appli, rouvre-la et réessaie."); }
   const sig = empreinte(k), partage = partager && navigator.canShare?.({ files: [f] });
   if (partage) { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name === "AbortError") return; telecharger(f); } } else telecharger(f);
-  changer(() => { etat.envois[l] = { le: aujourdhui(), sig }; });
+  changer(() => { etat.envois[l] = { le: aujourdhui(), sig }; }); anim.fait($(partager ? "envoyer" : "enregistrer"));
   if (!partage) message(partager ? "PDF enregistré : joins-le à ton message." : "PDF enregistré sur le téléphone");
 }
 $("envoyer").onclick = () => sortir(true);
@@ -289,7 +296,7 @@ let enCours = null;
 const sDeb = menuHeure("bDebut", "Début", 0, MAX - 15, () => { suivre(); titreBloc(); }), sFin = menuHeure("bFin", "Fin", 15, MAX, () => titreBloc());
 // Début choisi après la fin : la fin suit, à la fin de la journée habituelle si possible, sinon une heure plus tard
 function suivre() { const d = +sDeb.value, h = etat.profil.type.at(-1)?.[1]; if (+sFin.value <= d) sFin.value = h > d && h - d <= DUREE_MAX ? h : Math.min(MAX, d + 60); }
-function titreBloc() { for (const s of [sDeb, sFin]) s.previousElementSibling.hidden = +s.value < JOUR; const m = +sFin.value - sDeb.value; $("dBlocTitre").textContent = m > 0 ? duree(m) : "Heures"; $("bErreur").hidden = true; }
+function titreBloc() { for (const s of [sDeb, sFin]) s.previousElementSibling.hidden = +s.value < JOUR; const m = +sFin.value - sDeb.value, t = $("dBlocTitre"), avant = anim.noter(t); t.textContent = m > 0 ? duree(m) : "Heures"; anim.chiffres(t, avant); $("bErreur").hidden = true; }
 function pucesBloc() { $("bPuces").replaceChildren(...lieuxRecents().slice(0, 6).map(l => puce(l, $("bLieu").value.trim() === l, () => { $("bLieu").value = $("bLieu").value.trim() === l ? "" : l; pucesBloc(); }, encre(l)))); }
 $("bLieu").oninput = pucesBloc;
 function ouvrirBloc(b) {
@@ -304,14 +311,14 @@ function ouvrirBloc(b) {
   titreBloc(); pucesBloc(); $("dBloc").showModal();
 }
 $("dBloc").firstElementChild.onsubmit = e => {
-  const d = +sDeb.value, f = +sFin.value, k = ui.jour, gene = occupe(k, enCours?.id).find(o => d < o.f && f > o.d);
+  e.preventDefault(); const d = +sDeb.value, f = +sFin.value, k = ui.jour, gene = occupe(k, enCours?.id).find(o => d < o.f && f > o.d);
   const err = f <= d ? "La fin doit être après le début. Pour une nuit, choisis une heure plus bas dans le menu, sous « Le lendemain »." : f - d > DUREE_MAX ? "Plus de 16h d'affilée : vérifie le début et la fin."
     : gene ? (gene.quand ? "Une partie de ces heures est déjà comptée " + (gene.quand.includes("veille") ? "la veille" : "le lendemain") + "." : "Ça chevauche les heures de " + bornes(gene) + ".") : "";
-  if (err) { e.preventDefault(); $("bErreur").textContent = err; $("bErreur").hidden = false; return; }
+  if (err) { $("bErreur").textContent = err; return anim.erreur($("bErreur"), $("dBloc").querySelector(".bornes")); }
   const n = { id: enCours?.id || idNeuf(), d, f, l: txt($("bLieu").value, 80), n: txt($("bNote").value, 200) }; ui.neuf = n.id;
-  changer(() => mettre(k, [...blocs(k).filter(b => b.id !== n.id), n]));
+  anim.fermer($("dBloc")); changer(() => mettre(k, [...blocs(k).filter(b => b.id !== n.id), n]));
 };
-$("bSuppr").onclick = () => { const b = enCours; $("dBloc").close(); changer(() => mettre(ui.jour, blocs(ui.jour).filter(x => x.id !== b.id)), bornes(b) + " supprimé"); };
+$("bSuppr").onclick = () => { const b = enCours; anim.fermer($("dBloc")); changer(() => mettre(ui.jour, blocs(ui.jour).filter(x => x.id !== b.id)), bornes(b) + " supprimé"); };
 
 const MOTIFS = ["Congé", "RTT", "Récup", "Repos", "Maladie", "Formation"];
 function pucesAbs() { $("absMotifs").replaceChildren(...MOTIFS.map(m => puce(m, $("absMotif").value.trim() === m, () => { $("absMotif").value = m; $("absErreur").hidden = true; pucesAbs(); }))); }
@@ -322,19 +329,19 @@ function ouvrirAbs() {
   pucesAbs(); $("dAbs").showModal();
 }
 $("dAbs").firstElementChild.onsubmit = e => {
-  const m = txt($("absMotif").value, 40), q = $("absQuand").querySelector("input:checked")?.value || "", k = ui.jour;
-  if (!m) { e.preventDefault(); $("absErreur").textContent = "Choisis un motif."; $("absErreur").hidden = false; return; }
-  const efface = q === "jour" && blocs(k).length;
+  e.preventDefault(); const m = txt($("absMotif").value, 40), q = $("absQuand").querySelector("input:checked")?.value || "", k = ui.jour;
+  if (!m) { $("absErreur").textContent = "Choisis un motif."; return anim.erreur($("absErreur"), $("absMotifs")); }
+  const efface = q === "jour" && blocs(k).length; anim.fermer($("dAbs"));
   changer(() => mettre(k, efface ? [] : blocs(k), { m, q }), efface ? "Les heures du jour ont été retirées" : null);
 };
-$("absRetirer").onclick = () => { $("dAbs").close(); changer(() => mettre(ui.jour, blocs(ui.jour), null), "Absence retirée"); };
+$("absRetirer").onclick = () => { anim.fermer($("dAbs")); changer(() => mettre(ui.jour, blocs(ui.jour), null), "Absence retirée"); };
 
 // Journée habituelle : du début à la fin, avec une pause au milieu si on veut (gardée en une ou deux plages).
 // Une heure « avant » la précédente veut dire le lendemain (travail de nuit).
 function champsType(id, t) {
   const v = t.length ? t : [[480, 720], [780, 1020]], z = $(id), sel = (m, l) => { const s = el("select", { "aria-label": l }); for (let x = 0; x < JOUR; x += 15) s.append(el("option", { value: x, textContent: heure(x) })); s.value = m % JOUR; return s; };
   const deb = sel(v[0][0], "Début de journée"), fin = sel(v.at(-1)[1], "Fin de journée"), pd = sel(v[1] ? v[0][1] : 720, "Début de la pause"), pf = sel(v[1]?.[0] ?? 780, "Fin de la pause"), c = el("input", { type: "checkbox", checked: v.length > 1 });
-  const l2 = el("div", { className: "type", hidden: !c.checked }, "De", pd, "à", pf);
+  const l2 = el("div", { className: "pli", "data-open": c.checked }, el("div", {}, el("div", { className: "type" }, "De", pd, "à", pf)));
   const apres = (m, ref) => m < ref ? m + JOUR : m, journee = () => { const d = +deb.value; return [d, apres(+fin.value, d)]; };
   z.lire = () => {
     const [d, f] = journee(), a = apres(+pd.value, d), b = apres(+pf.value, a);
@@ -343,7 +350,7 @@ function champsType(id, t) {
   };
   z.erreur = () => { const [d, f] = journee(); return f === d || f - d > DUREE_MAX ? "Vérifie le début et la fin de ta journée habituelle." : "La pause doit être pendant ta journée, entre " + heure(d) + " et " + heure(f) + "."; };
   c.onchange = () => {
-    l2.hidden = !c.checked; if (!c.checked || z.lire()) return;
+    l2.dataset.open = c.checked; if (!c.checked || z.lire()) return;
     const [d, f] = journee(), m = quart((d + f) / 2); pd.value = m % JOUR; pf.value = (m + 30) % JOUR; // nuit, par exemple : la pause est proposée au milieu
   };
   z.replaceChildren(z.querySelector("legend"), el("div", { className: "type" }, "De", deb, "à", fin), el("label", { className: "coche" }, c, "Avec une pause"), l2);
@@ -352,18 +359,21 @@ $("ouvrirReglages").onclick = () => {
   const p = etat.profil; $("rNom").value = p.nom; $("rEntreprise").value = p.entreprise; champsType("rType", p.type); remplirHebdo($("rHebdo"), p.hebdo); $("rErreur").hidden = true; $("dReg").showModal();
 };
 $("dReg").firstElementChild.onsubmit = e => {
-  const type = $("rType").lire(), nom = txt($("rNom").value, 60);
-  if (!type || !nom) { e.preventDefault(); $("rErreur").textContent = nom ? $("rType").erreur() : "Indique ton nom : il est imprimé sur la feuille."; $("rErreur").hidden = false; return; }
-  changer(() => { etat.profil = { ...etat.profil, nom, entreprise: txt($("rEntreprise").value, 60), type, hebdo: +$("rHebdo").value }; }); message("Réglages enregistrés");
+  e.preventDefault(); const type = $("rType").lire(), nom = txt($("rNom").value, 60);
+  if (!type || !nom) { $("rErreur").textContent = nom ? $("rType").erreur() : "Indique ton nom : il est imprimé sur la feuille."; return anim.erreur($("rErreur"), $(nom ? "rType" : "rNom")); }
+  anim.fermer($("dReg")); changer(() => { etat.profil = { ...etat.profil, nom, entreprise: txt($("rEntreprise").value, 60), type, hebdo: +$("rHebdo").value }; }); message("Réglages enregistrés");
 };
-document.querySelectorAll("[data-ferme]").forEach(b => b.onclick = () => b.closest("dialog").close());
-document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) d.close(); })); // toucher le fond = annuler
+document.querySelectorAll("[data-ferme]").forEach(b => b.onclick = () => anim.fermer(b.closest("dialog")));
+document.querySelectorAll("dialog").forEach(d => {
+  d.addEventListener("click", e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) anim.fermer(d); }); // toucher le fond = annuler
+  d.addEventListener("cancel", e => { e.preventDefault(); anim.fermer(d); }); // touche Échap, ou retour sur Android
+});
 
 /* ---------- sauvegarde dans un fichier ---------- */
 $("sauver").onclick = async () => {
   const f = new File([JSON.stringify({ app: "quart-d-heure", version: 2, date: new Date().toISOString(), etat })], "quart-d-heure-" + aujourdhui() + ".json", { type: "application/json" });
   if (/iPhone|iPad|Android/.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === "AbortError") return; } }
-  telecharger(f); $("dReg").close(); message("Sauvegarde enregistrée dans tes fichiers");
+  telecharger(f); anim.fermer($("dReg")); message("Sauvegarde enregistrée dans tes fichiers");
 };
 $("reprendre").onclick = $("aReprendre").onclick = () => $("fichier").click();
 $("fichier").onchange = async e => {
@@ -371,7 +381,7 @@ $("fichier").onchange = async e => {
   let n = null;
   try { const o = JSON.parse(await f.text()); n = o?.etat ? nettoyer(o.etat) : depuisV1(o?.docs || o); } catch { /* fichier illisible */ }
   if (!n || (!n.profil && !Object.keys(n.jours).length)) return message("Ce fichier n'est pas une sauvegarde de Quart d'heure.");
-  const nb = Object.keys(n.jours).length; $("dReg").close();
+  const nb = Object.keys(n.jours).length; anim.fermer($("dReg"));
   // les jours du fichier remplacent les mêmes jours ici ; les autres jours déjà saisis sont gardés
   changer(() => { etat = nettoyer({ profil: n.profil || etat.profil, jours: { ...etat.jours, ...n.jours }, prevu: { ...etat.prevu, ...n.prevu }, envois: { ...etat.envois, ...n.envois }, encres: [...n.encres, ...etat.encres] }); }, nb + (nb > 1 ? " jours repris" : " jour repris"));
 };
@@ -385,6 +395,7 @@ $("ongletJour").onclick = () => { ui.ecran = "jour"; afficher(); };
 $("ongletSemaine").onclick = () => { ui.ecran = "semaine"; afficher(); };
 
 function afficher() {
+  const animer = anim.releve(); // note ce qui est à l'écran, pour animer ensuite ce qui a changé
   const pret = !!etat.profil; $("appli").hidden = !pret; $("accueil").hidden = pret;
   if (!pret) return;
   const k = ui.jour, auj = aujourdhui(), jour = ui.ecran === "jour";
@@ -398,23 +409,24 @@ function afficher() {
   $("vueJour").hidden = !jour; $("vueSemaine").hidden = jour;
   for (const [id, a] of [["ongletJour", jour], ["ongletSemaine", !jour]]) a ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current");
   jour ? afficherJour() : afficherSemaine();
+  animer(k, ui.ecran);
 }
 
 /* ---------- première ouverture ---------- */
 const installee = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 if (iphone && !installee) { $("iphoneDabord").hidden = false; $("formAccueil").hidden = true; }
-$("continuerIci").onclick = () => { $("iphoneDabord").hidden = true; $("formAccueil").hidden = false; };
+$("continuerIci").onclick = () => { $("iphoneDabord").hidden = true; $("formAccueil").hidden = false; anim.monter($("formAccueil").children); };
 champsType("aType", []);
 // L'affiche de l'accueil : la journée habituelle comme elle sera dans l'appli, à jour dès qu'on change une heure
 function dessinerAffiche() {
   const t = $("aType").lire(); if (!t) return;
-  const b = t.map(([d, f]) => ({ d, f })); frise($("aFrise"), b); $("aTableau").replaceChildren(entete(), ...lignes(b));
+  const b = t.map(([d, f]) => ({ d, f })), animer = anim.journee($("aFrise"), $("aTableau")); frise($("aFrise"), b); $("aTableau").replaceChildren(entete(), ...lignes(b)); animer();
 }
 dessinerAffiche(); $("aType").addEventListener("change", dessinerAffiche);
 $("formAccueil").onsubmit = e => {
   e.preventDefault(); const type = $("aType").lire(), nom = txt($("aNom").value, 60);
-  if (!nom || !type) return message(nom ? $("aType").erreur() : "Indique ton nom : il est imprimé sur la feuille.");
+  if (!nom || !type) { anim.secouer($(nom ? "aType" : "aNom")); return message(nom ? $("aType").erreur() : "Indique ton nom : il est imprimé sur la feuille."); }
   changer(() => { etat.profil = { nom, entreprise: "", type, hebdo: 0, pdf: "tout" }; }); scrollTo(0, 0); navigator.storage?.persist?.().catch(() => {});
 };
 
@@ -422,6 +434,8 @@ if (etat.profil && !lire(CLE)) garder(); // heures de la première version repri
 document.addEventListener("visibilitychange", () => { // rouverte un autre jour : on revient à aujourd'hui
   if (!document.hidden && ui.vu !== aujourdhui()) { ui.vu = aujourdhui(); if (!document.querySelector("dialog[open]")) { ui.ecran = "jour"; aller(ui.vu); } }
 });
-addEventListener("storage", e => { if (e.key === CLE && lire(CLE)) { etat = nettoyer(lire(CLE)); afficher(); } }); // ouverte deux fois : on reste d'accord
+addEventListener("storage", e => { if (e.key === CLE && lire(CLE)) { etat = nettoyer(lire(CLE)); finAnnuler(); afficher(); } }); // ouverte deux fois : on reste d'accord
 if ("serviceWorker" in navigator && /^http/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
 afficher();
+if (!etat.profil) anim.accueil();
+addEventListener("touchstart", () => {}, { passive: true }); // iPhone : sans cela, les boutons ne réagissent pas sous le doigt

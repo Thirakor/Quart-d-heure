@@ -17,6 +17,7 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 
 ## Fichiers
 - `index.html` (page), `style.css`, `app.js` (données, écrans), `feuille.js` (PDF et aperçu), `installer.html` (fiche d'installation).
+- `animations.js` et `animations.css` : tout ce qui bouge, et rien d'autre. Sans eux, l'appli marche pareil (un test le vérifie).
 - `sw.js` : hors ligne (réseau d'abord, copie gardée au bout de 3 s). Tout nouveau fichier est à ajouter dans `SHELL`.
 - `lib/` : jsPDF 4.2.1 (listé dans `.github/securite/bibliotheques.txt`). `fonts/` : Manrope (OFL), graisses 500, 700 et 800.
 
@@ -25,13 +26,15 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - Heures en minutes depuis minuit ; après minuit, elles dépassent 1440 et comptent sur le jour où la nuit a commencé (un morceau après la pause peut même *commencer* après 1440).
 - `l` = client ou lieu, `n` = note, `abs.q` = "jour" | "matin" | "am" | "". `sig` : empreinte de la semaine, pour dire « modifiée depuis l'envoi ».
 - `nettoyer()` vérifie tout ce qui est lu (téléphone ou fichier). `depuisV1()` reprend la première version (`quart-d-heure-v1`, jamais effacée) et ses sauvegardes : ne pas l'enlever.
-- Toute modification passe par `changer()` (enregistre, et propose « Annuler »).
+- Toute modification passe par `changer()` (enregistre, et propose « Annuler »). « Annuler » ne vaut que pour la dernière : la modification suivante le retire (il effaçait aussi ce qui avait été saisi entre-temps).
 
 ## Choix faits (et pourquoi)
 - **Saisie en tableau** (23 déc. 2026) : une ligne par plage (début, fin, client ou note, durée), une frise au-dessus, « Ajouter des heures » ouvre le formulaire, toucher une ligne la modifie.
   La refonte se remplissait au doigt sur une feuille quadrillée : **refusé par la testeuse, « pas intuitif »**, retiré. Ne pas remettre de saisie par glissement. Le look bleu, lui, plaît : le garder.
 - Heures du formulaire : un menu (toutes les heures, au quart d'heure), **pas de boutons plus / moins** (trop long, demandé par l'utilisateur). Si le début dépasse la fin, la fin suit (`suivre`).
 - Journée habituelle (accueil et réglages) : on indique **la journée, puis la pause** (« De 8h15 à 17h15, pause de 12h15 à 13h30 »). Demander le matin puis l'après-midi a piégé l'utilisateur. Les données restent en deux plages (`profil.type`).
+- « Aujourd'hui » apparaît **à gauche** du titre : à droite, il poussait la flèche « semaine suivante » et se retrouvait sous le doigt au deuxième appui. Les flèches ne doivent pas bouger.
+  Sous 390 px de large, le bouton devient « Auj. » : sinon le titre passe sur quatre lignes et tout descend.
 - Jour vide : « Journée habituelle » et « Comme la veille » le remplissent en une touche (`raccourcis`).
 - **Pas de notion de pause** : la pause, c'est le blanc entre deux plages (la ligne « Pause » du tableau est calculée).
 - On ne passe jamais par-dessus des heures déjà prises, y compris la veille / le lendemain (`occupe`).
@@ -47,6 +50,15 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - Accueil : pas de logo (l'utilisateur n'aimait pas), mais la journée habituelle dessinée en direct (`dessinerAffiche`, avec la même frise et le même tableau que l'appli).
 - iPhone : Safari et l'icône de l'écran d'accueil n'ont pas la même mémoire, donc l'installation est proposée avant la première saisie.
 - Heures sup = total moins heures prévues (réglages, ou semaine par semaine dans « Ma semaine »). Absences non comptées. Jours fériés affichés, calculés.
+
+## Animations (23 déc. 2026)
+- Demande de l'utilisateur, avec les mouvements gratuits de **transitions.dev** (usage libre, y compris dans une appli vendue ; ne pas y copier les « Pro »).
+- `afficher()` redessine l'écran comme avant : `anim.releve()` note ce qui était affiché juste avant, puis anime ce qui a changé. On **va** ailleurs : le contenu glisse dans ce sens ;
+  on **modifie** : la ligne s'ouvre ou se replie, la frise et la jauge se remplissent, les chiffres du total tournent. Ne rien animer d'autre : ça doit rester discret.
+- Durées et courbes : les variables en haut de `animations.css` (le JS les relit). Tout est coupé si le téléphone demande de réduire les animations.
+- Fermer une fenêtre : toujours `anim.fermer(d)`, jamais `d.close()`. Elle ne répond plus pendant qu'elle redescend (double appui sur « Supprimer »).
+- Le total : le vrai texte est juste tout de suite ; les chiffres qui tournent sont un décor posé dessus, puis retiré.
+- iPhone : poser la courbe sur l'image de départ (`jouer`), pas sur l'animation entière, sinon Safari l'ignore.
 
 ## Ancien compteur de testeurs et avis (Supabase)
 - L'appli n'envoie plus rien (la page l'interdit : `connect-src 'self'`). Le schéma `quart_d_heure` (projet « Bases pannes Valtra ») et `supabase/avis.sql` existent toujours ; ne rien supprimer sans demander.

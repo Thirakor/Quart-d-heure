@@ -9,7 +9,7 @@ La journée est un tableau : **une ligne par plage d'heures** (début, fin, clie
 - Sauvegarde et reprise par fichier dans les réglages (les sauvegardes de la première version marchent aussi).
 - S'installe sur l'écran d'accueil et marche sans réseau. **À installer sur iPhone**, sinon Safari peut effacer les heures au bout de quelques semaines.
 
-Fichiers : `index.html` (la page), `style.css` (l'apparence), `app.js` (le fonctionnement), `feuille.js` (le PDF et son aperçu), `installer.html` (fiche d'installation), `sw.js` + `manifest.json` + `icons/` (installation, hors ligne), `lib/` (jsPDF 4.2.1), `fonts/` (Manrope, licence SIL OFL).
+Fichiers : `index.html` (la page), `style.css` (l'apparence), `app.js` (le fonctionnement), `feuille.js` (le PDF et son aperçu), `animations.js` + `animations.css` (les mouvements, d'après [transitions.dev](https://transitions.dev)), `installer.html` (fiche d'installation), `sw.js` + `manifest.json` + `icons/` (installation, hors ligne), `lib/` (jsPDF 4.2.1), `fonts/` (Manrope, licence SIL OFL).
 
 - `tests/` + `.github/workflows/tests.yml` : à chaque modification, un robot ouvre l'appli et vérifie qu'elle marche.
 - `.github/workflows/securite.yml` : robot de sécurité.

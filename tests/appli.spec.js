@@ -52,7 +52,7 @@ test("1re ouverture : nom et journée habituelle, puis la journée", async ({ pa
 });
 
 test("rien d'une entreprise en particulier", async () => {
-  for (const f of ["index.html", "app.js", "feuille.js", "style.css", "installer.html", "manifest.json"])
+  for (const f of ["index.html", "app.js", "feuille.js", "animations.js", "animations.css", "style.css", "installer.html", "manifest.json"])
     expect(fs.readFileSync(path.join(RACINE, f), "utf8")).not.toMatch(/allin|note de frais|fiche OT|\bOT\b/i);
 });
 
@@ -83,6 +83,37 @@ test("journée habituelle en une touche, et on peut annuler", async ({ page }) =
   await expect(total(page)).toHaveText("0h");
 });
 
+test("« Annuler » ne touche qu'à la dernière modification : les heures ajoutées entre-temps restent", async ({ page }) => {
+  await ouvrir(page);
+  await page.click("text=Journée habituelle >> visible=true"); await expect(page.locator("#message button")).toBeVisible();
+  await page.click("#ajouter"); await page.click("#bOk"); // une heure de plus, pendant que « Annuler » est encore proposé
+  await expect(page.locator("#message")).toBeHidden(); expect(await heuresDu(page)).toEqual([[8, 12], [13, 17], [17, 18]]);
+  await ligne(page, 2).click(); await page.click("#bSuppr"); await page.click("#message button"); // celui-ci annule la suppression, et rien d'autre
+  expect(await heuresDu(page)).toEqual([[8, 12], [13, 17], [17, 18]]);
+});
+
+test("deux appuis au même endroit sur une flèche : deux semaines plus loin, pas de retour à aujourd'hui", async ({ page }) => {
+  await ouvrir(page);
+  for (const [fleche, attendu] of [["#semPlus", "Semaine 13"], ["#semMoins", "Semaine 9"]]) {
+    const b = await page.locator(fleche).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.click(x, y); await page.mouse.click(x, y); await expect(page.locator("#semNum")).toHaveText(attendu);
+    await page.click("#retourAuj"); await expect(page.locator("#semNum")).toHaveText("Semaine 11"); await expect(page.locator("#retourAuj")).toBeHidden();
+  }
+});
+
+test("les flèches des semaines ne bougent pas, quels que soient le téléphone et la longueur des dates", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); await ouvrir(page); // au repos, sans attendre les glissements
+  const place = () => page.evaluate(() => ["semMoins", "semPlus"].flatMap(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.x, r.y]; }));
+  for (const [largeur, marge] of [[320, 8], [360, 0], [375, 0], [390, 0], [430, 0]]) { // 320 : les dates les plus longues y passent sur deux lignes
+    await page.setViewportSize({ width: largeur, height: 700 }); await page.evaluate(() => aller("2026-03-10")); const depart = await place();
+    for (const jour of ["2026-03-17", "2026-02-24", "2026-07-28", "2026-12-29"]) { // dont « 23 févr. au 1er mars », la plus longue
+      await page.evaluate(j => aller(j), jour); const ici = await place();
+      ici.forEach((v, i) => expect(Math.abs(v - depart[i]), largeur + " px, " + jour).toBeLessThanOrEqual(marge));
+      expect(await page.evaluate(() => { const t = document.querySelector(".titreSem"), d = [...t.children].map(e => e.getBoundingClientRect()), v = [...document.querySelectorAll(".haut button:not([hidden])")].map(e => e.getBoundingClientRect()); return d.some(a => v.some(b => a.left < b.right && a.right > b.left)); }), "le titre passe sur un bouton").toBe(false);
+    }
+  }
+});
+
 test("recopier le dernier jour saisi, avec ses clients", async ({ page }) => {
   await ouvrir(page, { jours: { "2026-03-06": { b: [P(7, 11, "Garage", "Vidange")] } } });
   await page.click("text=Comme vendredi");
@@ -95,6 +126,7 @@ test("client : proposé dans le formulaire ; modifier, noter, supprimer, récup�
   await expect(page.locator("#dBlocTitre")).toHaveText("2h");
   await page.click("#bPuces >> text=Garage"); await page.click("#bOk");
   expect((await stock(page)).jours[MARDI].b[0].l).toBe("Garage");
+  await expect(page.locator("#dBloc")).toBeHidden(); // le temps que la fenêtre redescende
   await ligne(page, 0).focus(); await page.keyboard.press("Enter"); // au clavier aussi
   await page.selectOption("#bFin select", "615");
   await expect(page.locator("#dBlocTitre")).toHaveText("2h15");
@@ -389,6 +421,55 @@ test.describe("petit iPhone dans Safari", () => {
     await expect(page.locator("#ongletSemaine")).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   });
+});
+
+// Les animations : un décor. Elles ne doivent ni changer ce qui est écrit, ni laisser de trace, ni gêner.
+const calme = page => page.waitForFunction(() => !document.getAnimations().length && !document.querySelector(".t-digit-group,[data-anime],[data-state=closed],[data-new],.is-shaking"));
+const parcours = async page => { // un peu de tout ; rend la page telle qu'elle est une fois au repos, étape par étape
+  const vues = [], photo = async () => { await calme(page); vues.push(await page.evaluate(() => { const c = document.body.cloneNode(true); c.querySelector("#message").remove(); return c.innerHTML.replace(/ data-cle="[^"]*"/g, ""); })); }; // sauf le message, qui a sa propre minuterie
+  await page.click("text=Journée habituelle >> visible=true"); await photo();
+  await ligne(page, 0).click(); await page.selectOption("#bFin select", "690"); await page.click("#bOk"); await photo();
+  await ligne(page, 1).click(); await page.click("#bSuppr"); await photo();
+  await page.click("#message button"); await photo();
+  await page.click("#actions >> text=Absent"); await page.click("#absMotifs >> text=RTT"); await page.click("#dAbs >> text=Valider"); await photo();
+  await page.click("#jours button >> nth=4"); await photo();
+  await page.click("#ongletSemaine"); await page.click("text=Récap semaine"); await photo();
+  await page.click("#semMoins"); await page.click("#retourAuj"); await page.click("#ongletJour"); await photo();
+  return vues;
+};
+test("animations : une fois l'écran au repos, tout est exactement comme sans elles", async ({ page, browser }) => {
+  const { erreurs } = await ouvrir(page), avec = await parcours(page);
+  const p2 = await (await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Paris", locale: "fr-FR", reducedMotion: "reduce" })).newPage();
+  await ouvrir(p2); expect(avec).toEqual(await parcours(p2)); expect(erreurs).toEqual([]);
+});
+test("animations : le bon total est écrit tout de suite, sans attendre la fin du mouvement", async ({ page }) => {
+  await ouvrir(page);
+  expect(await page.evaluate(() => { document.querySelector(".choixJour").click(); return [document.getElementById("jourTotal").textContent, document.querySelectorAll(".t-digit-group").length]; })).toEqual(["8h", 1]);
+  await calme(page); await expect(page.locator(".t-digit-group")).toHaveCount(0);
+});
+test("animations : un double appui n'ajoute ni ne supprime deux fois, et « Annuler » rend la ligne", async ({ page }) => {
+  await ouvrir(page, { jours: { [MARDI]: { b: [P(8, 12)] } } });
+  await page.click("#ajouter"); await page.dblclick("#bOk"); await expect(page.locator("#dBloc")).toBeHidden();
+  await expect(page.locator("#bErreur")).toBeHidden(); expect(await heuresDu(page)).toEqual([[8, 12], [13, 17]]);
+  await ligne(page, 0).click(); await page.dblclick("#bSuppr"); await expect(page.locator("#dBloc")).toBeHidden();
+  expect(await heuresDu(page)).toEqual([[13, 17]]);
+  await page.click("#message button"); expect(await heuresDu(page)).toEqual([[8, 12], [13, 17]]);
+});
+test("animations : téléphone réglé sur « Réduire les animations », rien ne bouge et rien n'attend", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); await ouvrir(page);
+  await page.click("#ajouter");
+  expect(await page.evaluate(() => { document.getElementById("bOk").click(); return [document.getElementById("dBloc").open, document.getAnimations().length, document.querySelectorAll(".t-digit-group").length]; })).toEqual([false, 0, 0]);
+  await expect(total(page)).toHaveText("4h");
+});
+test("animations.js n'a pas pu se charger : l'appli marche pareil", async ({ page }) => {
+  await ouvrir(page); await page.route("**/animations.*", r => r.abort()); await page.reload();
+  const erreurs = []; page.on("pageerror", e => erreurs.push(String(e)));
+  await page.click("text=Journée habituelle >> visible=true"); await expect(page.locator("#message")).toBeVisible();
+  await ligne(page, 1).click(); await page.click("#bSuppr"); await expect(total(page)).toHaveText("4h");
+  await page.click("#message button"); await expect(total(page)).toHaveText("8h");
+  await page.click("#ajouter"); await page.click("#bOk"); await expect(page.locator("#dBloc")).toBeHidden();
+  await page.click("#ouvrirReglages"); await page.uncheck("#rType input"); await expect(page.locator("#rType select").nth(2)).toBeHidden(); await page.click("#dReg >> text=Valider");
+  await page.click("#ongletSemaine"); await Promise.all([page.waitForEvent("download"), page.click("#enregistrer")]); expect(erreurs).toEqual([]);
 });
 
 test("hors ligne : tous les fichiers à garder existent", () => {
