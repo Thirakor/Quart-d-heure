@@ -329,27 +329,31 @@ $("dAbs").firstElementChild.onsubmit = e => {
 };
 $("absRetirer").onclick = () => { $("dAbs").close(); changer(() => mettre(ui.jour, blocs(ui.jour), null), "Absence retirée"); };
 
-// Journée habituelle : une ou deux plages. Une heure « avant » la précédente veut dire le lendemain (travail de nuit).
+// Journée habituelle : du début à la fin, avec une pause au milieu si on veut (gardée en une ou deux plages).
+// Une heure « avant » la précédente veut dire le lendemain (travail de nuit).
 function champsType(id, t) {
   const v = t.length ? t : [[480, 720], [780, 1020]], z = $(id), sel = (m, l) => { const s = el("select", { "aria-label": l }); for (let x = 0; x < JOUR; x += 15) s.append(el("option", { value: x, textContent: heure(x) })); s.value = m % JOUR; return s; };
-  const s = [sel(v[0][0], "Début"), sel(v[0][1], "Fin"), sel(v[1]?.[0] ?? 780, "Reprise"), sel(v[1]?.[1] ?? 1020, "Fin après la pause")], c = el("input", { type: "checkbox", checked: v.length > 1 });
-  const l2 = el("div", { className: "type", hidden: !c.checked }, "puis de", s[2], "à", s[3]);
-  c.onchange = () => { l2.hidden = !c.checked; if (!l2.hidden && +s[1].value === 1020) { s[1].value = 720; } };
-  z.replaceChildren(z.querySelector("legend"), el("div", { className: "type" }, "De", s[0], "à", s[1]), el("label", { className: "coche" }, c, "Avec une pause"), l2);
+  const deb = sel(v[0][0], "Début de journée"), fin = sel(v.at(-1)[1], "Fin de journée"), pd = sel(v[1] ? v[0][1] : 720, "Début de la pause"), pf = sel(v[1]?.[0] ?? 780, "Fin de la pause"), c = el("input", { type: "checkbox", checked: v.length > 1 });
+  const l2 = el("div", { className: "type", hidden: !c.checked }, "De", pd, "à", pf);
+  const apres = (m, ref) => m < ref ? m + JOUR : m, journee = () => { const d = +deb.value; return [d, apres(+fin.value, d)]; };
   z.lire = () => {
-    const h = s.slice(0, c.checked ? 4 : 2).map(x => +x.value);
-    for (let i = 1; i < h.length; i++) while (h[i] < h[i - 1]) h[i] += JOUR;
-    if (h.some((x, i) => i && x === h[i - 1]) || h.at(-1) - h[0] > DUREE_MAX || h.at(-1) > MAX) return null;
-    return c.checked ? [[h[0], h[1]], [h[2], h[3]]] : [[h[0], h[1]]];
+    const [d, f] = journee(), a = apres(+pd.value, d), b = apres(+pf.value, a);
+    if (f === d || f - d > DUREE_MAX || f > MAX || c.checked && !(a > d && b > a && f > b)) return null;
+    return c.checked ? [[d, a], [b, f]] : [[d, f]];
   };
+  z.erreur = () => { const [d, f] = journee(); return f === d || f - d > DUREE_MAX ? "Vérifie le début et la fin de ta journée habituelle." : "La pause doit être pendant ta journée, entre " + heure(d) + " et " + heure(f) + "."; };
+  c.onchange = () => {
+    l2.hidden = !c.checked; if (!c.checked || z.lire()) return;
+    const [d, f] = journee(), m = quart((d + f) / 2); pd.value = m % JOUR; pf.value = (m + 30) % JOUR; // nuit, par exemple : la pause est proposée au milieu
+  };
+  z.replaceChildren(z.querySelector("legend"), el("div", { className: "type" }, "De", deb, "à", fin), el("label", { className: "coche" }, c, "Avec une pause"), l2);
 }
-const ERR_TYPE = "Vérifie les heures de ta journée habituelle : elles doivent se suivre.";
 $("ouvrirReglages").onclick = () => {
   const p = etat.profil; $("rNom").value = p.nom; $("rEntreprise").value = p.entreprise; champsType("rType", p.type); remplirHebdo($("rHebdo"), p.hebdo); $("rErreur").hidden = true; $("dReg").showModal();
 };
 $("dReg").firstElementChild.onsubmit = e => {
   const type = $("rType").lire(), nom = txt($("rNom").value, 60);
-  if (!type || !nom) { e.preventDefault(); $("rErreur").textContent = nom ? ERR_TYPE : "Indique ton nom : il est imprimé sur la feuille."; $("rErreur").hidden = false; return; }
+  if (!type || !nom) { e.preventDefault(); $("rErreur").textContent = nom ? $("rType").erreur() : "Indique ton nom : il est imprimé sur la feuille."; $("rErreur").hidden = false; return; }
   changer(() => { etat.profil = { ...etat.profil, nom, entreprise: txt($("rEntreprise").value, 60), type, hebdo: +$("rHebdo").value }; }); message("Réglages enregistrés");
 };
 document.querySelectorAll("[data-ferme]").forEach(b => b.onclick = () => b.closest("dialog").close());
@@ -410,7 +414,7 @@ function dessinerAffiche() {
 dessinerAffiche(); $("aType").addEventListener("change", dessinerAffiche);
 $("formAccueil").onsubmit = e => {
   e.preventDefault(); const type = $("aType").lire(), nom = txt($("aNom").value, 60);
-  if (!nom || !type) return message(nom ? ERR_TYPE : "Indique ton nom : il est imprimé sur la feuille.");
+  if (!nom || !type) return message(nom ? $("aType").erreur() : "Indique ton nom : il est imprimé sur la feuille.");
   changer(() => { etat.profil = { nom, entreprise: "", type, hebdo: 0, pdf: "tout" }; }); scrollTo(0, 0); navigator.storage?.persist?.().catch(() => {});
 };
 
