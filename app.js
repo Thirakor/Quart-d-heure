@@ -115,11 +115,13 @@ function garder() {
   catch { message("Pas enregistré : la mémoire du téléphone est pleine. Crée un fichier de sauvegarde dans les réglages."); return false; }
 }
 // Toute modification passe par ici. « annulable » : le texte du message qui propose de revenir en arrière.
+// « Annuler » remet tout comme avant cette modification-là : dès qu'il y en a une autre, il s'en va (sinon, il l'effacerait aussi).
 function changer(f, annulable) {
-  const avant = JSON.stringify(etat); f();
+  const avant = JSON.stringify(etat); f(); finAnnuler();
   if (garder() && annulable) message(annulable, () => { etat = JSON.parse(avant); garder(); afficher(); });
   afficher();
 }
+function finAnnuler() { const m = $("message"); if (!m.lastElementChild.hidden) anim.cacher(m); }
 
 const blocs = k => etat.jours[k]?.b || [];
 const abs = k => etat.jours[k]?.abs || null;
@@ -432,7 +434,7 @@ if (etat.profil && !lire(CLE)) garder(); // heures de la première version repri
 document.addEventListener("visibilitychange", () => { // rouverte un autre jour : on revient à aujourd'hui
   if (!document.hidden && ui.vu !== aujourdhui()) { ui.vu = aujourdhui(); if (!document.querySelector("dialog[open]")) { ui.ecran = "jour"; aller(ui.vu); } }
 });
-addEventListener("storage", e => { if (e.key === CLE && lire(CLE)) { etat = nettoyer(lire(CLE)); afficher(); } }); // ouverte deux fois : on reste d'accord
+addEventListener("storage", e => { if (e.key === CLE && lire(CLE)) { etat = nettoyer(lire(CLE)); finAnnuler(); afficher(); } }); // ouverte deux fois : on reste d'accord
 if ("serviceWorker" in navigator && /^http/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
 afficher();
 if (!etat.profil) anim.accueil();

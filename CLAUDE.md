@@ -26,13 +26,15 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - Heures en minutes depuis minuit ; après minuit, elles dépassent 1440 et comptent sur le jour où la nuit a commencé (un morceau après la pause peut même *commencer* après 1440).
 - `l` = client ou lieu, `n` = note, `abs.q` = "jour" | "matin" | "am" | "". `sig` : empreinte de la semaine, pour dire « modifiée depuis l'envoi ».
 - `nettoyer()` vérifie tout ce qui est lu (téléphone ou fichier). `depuisV1()` reprend la première version (`quart-d-heure-v1`, jamais effacée) et ses sauvegardes : ne pas l'enlever.
-- Toute modification passe par `changer()` (enregistre, et propose « Annuler »).
+- Toute modification passe par `changer()` (enregistre, et propose « Annuler »). « Annuler » ne vaut que pour la dernière : la modification suivante le retire (il effaçait aussi ce qui avait été saisi entre-temps).
 
 ## Choix faits (et pourquoi)
 - **Saisie en tableau** (23 déc. 2026) : une ligne par plage (début, fin, client ou note, durée), une frise au-dessus, « Ajouter des heures » ouvre le formulaire, toucher une ligne la modifie.
   La refonte se remplissait au doigt sur une feuille quadrillée : **refusé par la testeuse, « pas intuitif »**, retiré. Ne pas remettre de saisie par glissement. Le look bleu, lui, plaît : le garder.
 - Heures du formulaire : un menu (toutes les heures, au quart d'heure), **pas de boutons plus / moins** (trop long, demandé par l'utilisateur). Si le début dépasse la fin, la fin suit (`suivre`).
 - Journée habituelle (accueil et réglages) : on indique **la journée, puis la pause** (« De 8h15 à 17h15, pause de 12h15 à 13h30 »). Demander le matin puis l'après-midi a piégé l'utilisateur. Les données restent en deux plages (`profil.type`).
+- « Aujourd'hui » apparaît **à gauche** du titre : à droite, il poussait la flèche « semaine suivante » et se retrouvait sous le doigt au deuxième appui. Les flèches ne doivent pas bouger.
+  Sous 390 px de large, le bouton devient « Auj. » : sinon le titre passe sur quatre lignes et tout descend.
 - Jour vide : « Journée habituelle » et « Comme la veille » le remplissent en une touche (`raccourcis`).
 - **Pas de notion de pause** : la pause, c'est le blanc entre deux plages (la ligne « Pause » du tableau est calculée).
 - On ne passe jamais par-dessus des heures déjà prises, y compris la veille / le lendemain (`occupe`).

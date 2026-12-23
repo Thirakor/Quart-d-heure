@@ -83,6 +83,37 @@ test("journée habituelle en une touche, et on peut annuler", async ({ page }) =
   await expect(total(page)).toHaveText("0h");
 });
 
+test("« Annuler » ne touche qu'à la dernière modification : les heures ajoutées entre-temps restent", async ({ page }) => {
+  await ouvrir(page);
+  await page.click("text=Journée habituelle >> visible=true"); await expect(page.locator("#message button")).toBeVisible();
+  await page.click("#ajouter"); await page.click("#bOk"); // une heure de plus, pendant que « Annuler » est encore proposé
+  await expect(page.locator("#message")).toBeHidden(); expect(await heuresDu(page)).toEqual([[8, 12], [13, 17], [17, 18]]);
+  await ligne(page, 2).click(); await page.click("#bSuppr"); await page.click("#message button"); // celui-ci annule la suppression, et rien d'autre
+  expect(await heuresDu(page)).toEqual([[8, 12], [13, 17], [17, 18]]);
+});
+
+test("deux appuis au même endroit sur une flèche : deux semaines plus loin, pas de retour à aujourd'hui", async ({ page }) => {
+  await ouvrir(page);
+  for (const [fleche, attendu] of [["#semPlus", "Semaine 13"], ["#semMoins", "Semaine 9"]]) {
+    const b = await page.locator(fleche).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.click(x, y); await page.mouse.click(x, y); await expect(page.locator("#semNum")).toHaveText(attendu);
+    await page.click("#retourAuj"); await expect(page.locator("#semNum")).toHaveText("Semaine 11"); await expect(page.locator("#retourAuj")).toBeHidden();
+  }
+});
+
+test("les flèches des semaines ne bougent pas, quels que soient le téléphone et la longueur des dates", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); await ouvrir(page); // au repos, sans attendre les glissements
+  const place = () => page.evaluate(() => ["semMoins", "semPlus"].flatMap(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.x, r.y]; }));
+  for (const [largeur, marge] of [[320, 8], [360, 0], [375, 0], [390, 0], [430, 0]]) { // 320 : les dates les plus longues y passent sur deux lignes
+    await page.setViewportSize({ width: largeur, height: 700 }); await page.evaluate(() => aller("2026-03-10")); const depart = await place();
+    for (const jour of ["2026-03-17", "2026-02-24", "2026-07-28", "2026-12-29"]) { // dont « 23 févr. au 1er mars », la plus longue
+      await page.evaluate(j => aller(j), jour); const ici = await place();
+      ici.forEach((v, i) => expect(Math.abs(v - depart[i]), largeur + " px, " + jour).toBeLessThanOrEqual(marge));
+      expect(await page.evaluate(() => { const t = document.querySelector(".titreSem"), d = [...t.children].map(e => e.getBoundingClientRect()), v = [...document.querySelectorAll(".haut button:not([hidden])")].map(e => e.getBoundingClientRect()); return d.some(a => v.some(b => a.left < b.right && a.right > b.left)); }), "le titre passe sur un bouton").toBe(false);
+    }
+  }
+});
+
 test("recopier le dernier jour saisi, avec ses clients", async ({ page }) => {
   await ouvrir(page, { jours: { "2026-03-06": { b: [P(7, 11, "Garage", "Vidange")] } } });
   await page.click("text=Comme vendredi");

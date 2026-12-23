@@ -42,9 +42,12 @@ a{color:var(--e0);font-weight:700}
 
 #appli{max-width:520px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 .haut{display:flex;align-items:center;gap:8px;padding:8px 12px 0;flex:none}
-.titreSem{line-height:1.2;flex:1;min-width:0;text-align:center}
+.titreSem{line-height:1.2;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;white-space:nowrap}
 .titreSem b{display:block;font-weight:800;letter-spacing:-.02em}
-.titreSem span{font-size:13.5px;color:var(--doux)}
+.titreSem span{font-size:13.5px;line-height:1.42;color:var(--doux)}
+/* petit écran : « Auj. », pour que le titre tienne sur ses deux lignes et que les flèches ne bougent pas */
+@media(max-width:389px){#retourAuj{width:44px;flex:none;padding:0;border-radius:50%}#retourAuj span{display:none}#retourAuj::after{content:"Auj."}}
+@media(max-width:350px){.haut{gap:5px}.titreSem span{white-space:normal}}
 
 /* une jauge par jour */
 #jours{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:8px 10px 2px;flex:none}
