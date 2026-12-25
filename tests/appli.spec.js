@@ -423,6 +423,23 @@ test.describe("petit iPhone dans Safari", () => {
   });
 });
 
+// Semaine la plus chargée : à cheval sur deux mois, avec heures sup et absences. Tout le haut de « Ma semaine » doit tenir sans défiler.
+for (const [width, height] of [[320, 568], [360, 640], [375, 553], [375, 667]])
+  test(`petit téléphone ${width} × ${height} : « Ma semaine » tient sans choix du PDF coupé ni texte qui déborde`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const jours = {};
+    for (let i = 21; i <= 30; i++) jours[`2026-09-${i}`] = { b: [P(7, 12), P(13, 18)] };
+    jours["2026-10-01"] = { b: [P(7, 12), P(13, 18)] }; jours["2026-10-02"] = { b: [P(7, 12)], abs: { m: "RTT", q: "am" } }; jours["2026-09-18"] = { b: [], abs: { m: "RTT", q: "jour" } };
+    await ouvrir(page, { jours }, { date: "2026-09-30T09:00:00+02:00" });
+    await page.click("#ongletSemaine");
+    await expect(page.locator("#mois p")).toHaveCount(2);
+    for (const b of await page.locator("#choixPdf button").all()) {
+      await expect(b).toBeInViewport({ ratio: 1 });
+      expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44); // assez grand pour le doigt
+    }
+    expect(await page.evaluate(() => [...document.querySelectorAll("#vueSemaine :is(button,label,p,span,b,#bilanDetail)")].filter(e => !e.closest("#pages") && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline").map(e => e.id || e.textContent))).toEqual([]);
+  });
+
 // Les animations : un décor. Elles ne doivent ni changer ce qui est écrit, ni laisser de trace, ni gêner.
 const calme = page => page.waitForFunction(() => !document.getAnimations().length && !document.querySelector(".t-digit-group,[data-anime],[data-state=closed],[data-new],.is-shaking"));
 const parcours = async page => { // un peu de tout ; rend la page telle qu'elle est une fois au repos, étape par étape

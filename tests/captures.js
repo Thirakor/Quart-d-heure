@@ -26,12 +26,12 @@ const VARIANTES = [
 (async () => {
   fs.mkdirSync(DOSSIER, { recursive: true });
   const nav = await chromium.launch(), problemes = [];
-  async function ouvrir(v, etat) {
+  async function ouvrir(v, etat, date = "2026-03-10T09:00:00+01:00") {
     const ctx = await nav.newContext({ viewport: v.viewport, colorScheme: v.colorScheme, deviceScaleFactor: 2, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block", reducedMotion: "reduce" });
     const page = await ctx.newPage();
     page.on("pageerror", e => problemes.push(`${v.nom} : ${e}`));
     page.on("console", m => { if (m.type() === "error") problemes.push(`${v.nom} : ${m.text()}`); });
-    await page.clock.setFixedTime(new Date("2026-03-10T09:00:00+01:00"));
+    await page.clock.setFixedTime(new Date(date));
     await page.route("**/*", r => {
       const u = new URL(r.request().url()), f = path.join(RACINE, decodeURIComponent(u.pathname).replace(/^\/+/, "") || "index.html");
       if (u.origin + "/" !== ADRESSE) { problemes.push(`${v.nom} : sortie vers ${u.origin}`); return r.abort(); }
@@ -62,11 +62,19 @@ const VARIANTES = [
       await pdf.saveAs(path.join(DOSSIER, "feuille.pdf"));
     }
     await page.click("#ouvrirReglages"); await photo(page, "5-reglages");
+    if (v.nom === "petit") { // semaine la plus chargée : deux mois, heures sup
+      const jours = {};
+      for (let i = 28; i <= 30; i++) jours[`2026-09-${i}`] = { b: [P("g" + i, 7, 12), P("h" + i, 13, 18)] };
+      jours["2026-10-01"] = { b: [P("k", 7, 12), P("l", 13, 18)] }; jours["2026-10-02"] = { b: [P("m", 7, 12)], abs: { m: "RTT", q: "am" } };
+      const chargee = await ouvrir(v, { ...ETAT, jours }, "2026-09-30T09:00:00+02:00");
+      await chargee.click("#ongletSemaine"); await photo(chargee, "6-semaine-chargee");
+      await chargee.context().close();
+    }
     await page.context().close();
   }
   // Une planche par variante : tout se regarde d'un coup d'œil.
   for (const v of VARIANTES) {
-    const page = await nav.newPage({ viewport: { width: 1650, height: 700 } });
+    const page = await nav.newPage({ viewport: { width: 1980, height: 700 } });
     const images = fs.readdirSync(DOSSIER).filter(f => f.startsWith(v.nom + "-") && f.endsWith(".png")).sort();
     await page.setContent(`<body style="margin:10px;display:flex;align-items:flex-start;gap:10px;background:#888">` + images.map(f => `<img style="width:316px" src="data:image/png;base64,${fs.readFileSync(path.join(DOSSIER, f)).toString("base64")}">`).join(""));
     await page.screenshot({ path: path.join(DOSSIER, `planche-${v.nom}.png`), fullPage: true });

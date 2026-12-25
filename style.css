@@ -136,6 +136,20 @@ label,legend{font-weight:700}
 input:not([type=radio]):not([type=checkbox]),select{width:100%;min-height:50px;border:0;border-radius:14px;background-color:var(--verre);padding:0 14px;font-size:17px;font-weight:700}
 label>input:not([type=radio]):not([type=checkbox]),label>select{margin-top:5px}
 .prevu>select{margin:0}
+/* petit téléphone : on resserre « Ma semaine » pour que le choix du PDF se voie sans défiler */
+@media (max-height:640px){
+  #defileSem{gap:5px}
+  .bilan{padding:2px 2px 0}
+  #bilanTotal{font-size:34px}
+  #mois{gap:0;background:var(--verre);border-radius:16px;padding:4px 0}
+  #mois p{padding:3px 14px;background:none;font-size:15px}
+  #mois b{font-size:16px}
+  #mois span{font-size:13.5px}
+  .prevu{padding-left:14px;font-size:14px}
+  .prevu select{min-width:84px;min-height:44px;height:44px;padding-top:0;padding-bottom:0}
+  #choixPdf{padding:2px 4px}
+  .exporter{padding:7px 0}
+}
 .opt,.aide{color:var(--doux);font-weight:500;font-size:14.5px}
 .erreur{color:var(--rouge);font-weight:700}
 fieldset{border:0;margin:0;padding:0;min-width:0}
