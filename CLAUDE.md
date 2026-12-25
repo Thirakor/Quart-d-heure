@@ -14,6 +14,9 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - **Montrer avant de faire** : pour un changement visible, envoyer d'abord des captures.
 - À chaque changement de fichier de l'appli : augmenter `CACHE` dans `sw.js` (`qdh-vNN`).
 - Lancer les tests avant de pousser ; vérifier le rendu du PDF (aperçu ou PDF exporté) quand on y touche.
+- **Vérifier avant de dire « c'est fait »** : suivre le skill `verify` (`.claude/skills/verify/`), tests puis captures regardées.
+- **Partir de l'objectif** : l'utilisateur dit le résultat voulu, Claude choisit les étapes. S'il manque de quoi savoir que c'est réussi, proposer un critère en une phrase et avancer ; ne poser une question que si le choix change vraiment le résultat.
+- **Voir plus grand, sans déborder** : pour un bug, chercher la cause et corriger les cas du même genre, avec un test. Les idées de nouvelles fonctions se proposent à la fin, en une ligne ; elles ne se font pas sans accord.
 
 ## Fichiers
 - `index.html` (page), `style.css`, `app.js` (données, écrans), `feuille.js` (PDF et aperçu), `installer.html` (fiche d'installation).
@@ -68,4 +71,5 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 cd tests && npm ci && npx playwright test
 ```
 (Dans une session Claude en ligne : `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright test --trace off`.)
+`node captures.js` prend les écrans et le PDF en photo (voir le skill `verify`).
 Le robot sert les fichiers du dépôt, fixe la date au mardi 10 mars 2026, et n'envoie rien sur Internet.
