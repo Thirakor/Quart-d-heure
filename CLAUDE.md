@@ -51,6 +51,7 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - Récap du mois dans « Ma semaine » (`recapMois`) : du 1er au dernier jour, sans heures sup ; deux lignes si la semaine est à cheval sur deux mois.
   Retirés pendant la refonte puis **redemandés par l'utilisateur** (22 déc. 2026), comme les pages par jour : ne plus les enlever.
 - Écrans peu hauts (640 px et moins, dont l'iPhone SE dans Safari) : « Ma semaine » est resserrée pour que le choix du PDF se voie en entier sans défiler, même sur deux mois (un test le vérifie).
+- Icône (26 déc. 2026) : **le « Q horloge »** (Q blanc dont la queue est une aiguille, dégradé turquoise-bleu), choisi par l'utilisateur parmi six. Pour le téléphone et la fiche d'installation seulement.
 - Accueil : pas de logo (l'utilisateur n'aimait pas), mais la journée habituelle dessinée en direct (`dessinerAffiche`, avec la même frise et le même tableau que l'appli).
 - iPhone : Safari et l'icône de l'écran d'accueil n'ont pas la même mémoire, donc l'installation est proposée avant la première saisie.
 - Heures sup = total moins heures prévues (réglages, ou semaine par semaine dans « Ma semaine »). Absences non comptées. Jours fériés affichés, calculés.
