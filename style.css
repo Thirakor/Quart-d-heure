@@ -6,16 +6,17 @@
   color-scheme:light dark;
   --papier:#eef5fb;--fenetre:#fff;--verre:#ffffffbf;--barre:#ffffffd9;--choisi:#dceafd;--vide:#0f1b3312;--ligne:#cbd9ea;
   --texte:#0f1b33;--doux:#52627f;--voile:#0f1b3366;
-  --e0:#1b5fdc;--e1:#5b3fd6;--e2:#b3205c;--e3:#0f6d3f;--rouge:#c22745;--abs:#9a5200;--sur:#fff;
+  --e0:#1b5fdc;--e1:#5b3fd6;--e2:#b3205c;--e3:#0f6d3f;--e4:#475569;--e5:#8a4513;--e6:#a21caf;--contour:#7588a3;--rouge:#c22745;--abs:#9a5200;--sur:#fff;
   --t0:#0a7a7b;--t1:#2563eb;
   --lum:radial-gradient(90% 45% at 0 0,#bff5e8,transparent),radial-gradient(80% 50% at 100% 45%,#cfe0ff,transparent),radial-gradient(70% 40% at 0 100%,#eadfff,transparent);
   /* l'encre des heures : sans client, puis une couleur par client */
   --g0:linear-gradient(90deg,#0a7a7b,#2563eb);--g1:linear-gradient(90deg,#4f46e5,#7c3aed);--g2:linear-gradient(90deg,#b81d5b,#c93a4b);--g3:linear-gradient(90deg,#0f7040,#3b7a1c);
+  --g4:linear-gradient(90deg,#475569,#5b6b82);--g5:linear-gradient(90deg,#7c3a10,#a0522d);--g6:linear-gradient(90deg,#a21caf,#c026d3);
 }
 @media (prefers-color-scheme:dark){:root{
   --papier:#060911;--fenetre:#121827;--verre:#ffffff14;--barre:#ffffff12;--choisi:#ffffff1f;--vide:#ffffff14;--ligne:#ffffff24;
   --texte:#f3f7ff;--doux:#9aa8c2;--voile:#02040ab3;
-  --e0:#6aa8ff;--e1:#b3a2ff;--e2:#ff8fb4;--e3:#5bd296;--rouge:#ff8ba0;--abs:#ffc46b;
+  --e0:#6aa8ff;--e1:#b3a2ff;--e2:#ff8fb4;--e3:#5bd296;--e4:#b8c4d6;--e5:#e8a87c;--e6:#f19bf5;--contour:#6f7c96;--rouge:#ff8ba0;--abs:#ffc46b;
   --t0:#19b5a6;--t1:#4a8bff;
   --lum:radial-gradient(90% 42% at 0 0,#0b4a4a,transparent),radial-gradient(75% 50% at 100% 40%,#10265e,transparent),radial-gradient(70% 35% at 0 100%,#28184f,transparent);
 }}
@@ -121,7 +122,7 @@ button.ligne:focus-visible{outline-offset:-3px}
 #mois b{font-size:19px;font-weight:800;letter-spacing:-.02em;margin-left:auto;white-space:nowrap}
 #mois span{color:var(--doux);font-weight:500;font-size:15px}
 .prevu{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px 0 16px;background:var(--verre);border-radius:16px;font-size:15px;line-height:1.25}
-.prevu select{width:auto;min-width:100px;background:none;font-size:16px}
+.prevu select{box-shadow:none;width:auto;min-width:100px;background:none;font-size:16px}
 #etatEnvoi{color:var(--doux);display:flex;justify-content:space-between;align-items:center;min-height:44px;gap:8px;padding:0 4px}
 #pages{display:grid;gap:12px}
 #pages button{border:0;padding:0;background:#fff;display:block;width:100%;border-radius:16px;overflow:hidden}
@@ -133,7 +134,7 @@ button.ligne:focus-visible{outline-offset:-3px}
 
 /* formulaires */
 label,legend{font-weight:700}
-input:not([type=radio]):not([type=checkbox]),select{width:100%;min-height:50px;border:0;border-radius:14px;background-color:var(--verre);padding:0 14px;font-size:17px;font-weight:700}
+input:not([type=radio]):not([type=checkbox]),select{width:100%;min-height:50px;border:0;border-radius:14px;background-color:var(--verre);box-shadow:inset 0 0 0 1px var(--contour);padding:0 14px;font-size:17px;font-weight:700}
 label>input:not([type=radio]):not([type=checkbox]),label>select{margin-top:5px}
 .prevu>select{margin:0}
 /* petit téléphone : on resserre « Ma semaine » pour que le choix du PDF se voie sans défiler */

@@ -495,3 +495,24 @@ test("hors ligne : tous les fichiers à garder existent", () => {
   const html = fs.readFileSync(path.join(RACINE, "index.html"), "utf8");
   for (const [, f] of html.matchAll(/(?:src|href)="([^"]+)"/g)) expect(liste, f).toContain(f);
 });
+
+test("fenêtre : toucher le fond ne perd pas ce qui est saisi ; sans changement, elle se ferme", async ({ page }) => {
+  await ouvrir(page);
+  await page.click("#ajouter"); await page.mouse.click(195, 30); await expect(page.locator("#dBloc")).toBeHidden();
+  await page.click("#ajouter"); await page.fill("#bNote", "Portail"); await page.mouse.click(195, 30);
+  await expect(page.locator("#bErreur")).toContainText("Pas encore enregistré. Touche « Ajouter »");
+  await page.waitForTimeout(500); await expect(page.locator("#dBloc")).toBeVisible(); await expect(page.locator("#bNote")).toHaveValue("Portail");
+  await page.click("#bOk"); expect((await stock(page)).jours[MARDI].b[0].n).toBe("Portail");
+  await page.click("#ajouter"); await page.fill("#bNote", "x"); await page.click("#dBloc [data-ferme]"); await expect(page.locator("#dBloc")).toBeHidden();
+  await page.click("#absent"); await page.click("text=RTT"); await page.keyboard.press("Escape");
+  await expect(page.locator("#absErreur")).toContainText("Pas encore enregistré"); await page.click("#dAbs [data-ferme]"); await expect(page.locator("#dAbs")).toBeHidden();
+  await page.click("#ouvrirReglages"); await page.fill("#rNom", "Léa"); await page.mouse.click(195, 10);
+  await expect(page.locator("#rErreur")).toBeInViewport(); await page.click("#dReg [data-ferme]"); await expect(page.locator("#dReg")).toBeHidden();
+  expect((await stock(page)).profil.nom).toBe("Jean Dupont");
+});
+
+test("couleurs : six clients différents, et aucun n'a celle de « sans client »", async ({ page }) => {
+  await ouvrir(page, { jours: { [MARDI]: { b: [P(6, 7), ..."ABCDEF".split("").map((c, i) => P(7 + i, 8 + i, c))] } } });
+  const c = await page.locator("#frise i").evaluateAll(l => l.map(e => getComputedStyle(e).backgroundImage));
+  expect(c).toHaveLength(7); expect(new Set(c).size).toBe(7); expect(c).not.toContain("none");
+});

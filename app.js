@@ -134,7 +134,7 @@ function recapMois(m) {
   const js = Object.keys(etat.jours).filter(j => j.startsWith(m)), travail = js.filter(totalJour).length, abse = js.filter(j => abs(j)).length;
   return { total: js.reduce((s, j) => s + totalJour(j), 0), texte: [travail && travail + (travail > 1 ? " jours travaillés" : " jour travaillé"), abse && abse + (abse > 1 ? " absences" : " absence")].filter(Boolean).join(", ") || "rien de saisi" };
 }
-const encre = l => l ? (Math.max(0, etat.encres.indexOf(l)) + 1) % 4 : 0; // sans client : turquoise ; puis violet, rose, vert
+const encre = l => l ? Math.max(0, etat.encres.indexOf(l)) % 6 + 1 : 0; // sans client : turquoise, réservé ; puis six couleurs de client, qui reviennent au septième
 const QUAND = { jour: "toute la journée", matin: "le matin", am: "l'après-midi" };
 const texteAbs = a => a.m + (a.q ? ", " + QUAND[a.q] : "");
 function mettre(k, b, a = abs(k)) {
@@ -286,6 +286,15 @@ $("envoyer").onclick = () => sortir(true);
 $("enregistrer").onclick = () => sortir(false);
 
 /* ---------- formulaires ---------- */
+// Toucher le fond (ou le retour d'Android) ferme une fenêtre, sauf si on y a changé quelque chose : ce serait perdu sans prévenir.
+const contenu = d => JSON.stringify([...d.querySelectorAll("form input, form select")].map(e => /radio|checkbox/.test(e.type) ? e.checked : e.value));
+function ouvrirFenetre(d) { d.depart = contenu(d); d.showModal(); }
+function quitter(d) {
+  if (d.depart === undefined || contenu(d) === d.depart) return anim.fermer(d);
+  const p = d.querySelector(".erreur"), ok = d.querySelector("form .plein");
+  p.textContent = "Pas encore enregistré. Touche « " + ok.textContent + " » pour garder, ou « Annuler » pour abandonner.";
+  anim.erreur(p, ok); ok.scrollIntoView({ block: "nearest" });
+}
 // Choix d'une heure : le menu du téléphone, de quart d'heure en quart d'heure
 function menuHeure(id, titre, min, max, quand) {
   const s = el("select", { onchange: quand }), nuit = el("optgroup", { label: "Le lendemain" });
@@ -308,7 +317,7 @@ function ouvrirBloc(b) {
     [d, f] = t || (der < JOUR ? [der, der + 60] : [480, 540]);
   }
   sDeb.value = d; sFin.value = f; $("bLieu").value = b?.l || ""; $("bNote").value = b?.n || ""; $("bSuppr").hidden = !b; $("bOk").textContent = b ? "Valider" : "Ajouter";
-  titreBloc(); pucesBloc(); $("dBloc").showModal();
+  titreBloc(); pucesBloc(); ouvrirFenetre($("dBloc"));
 }
 $("dBloc").firstElementChild.onsubmit = e => {
   e.preventDefault(); const d = +sDeb.value, f = +sFin.value, k = ui.jour, gene = occupe(k, enCours?.id).find(o => d < o.f && f > o.d);
@@ -326,7 +335,7 @@ $("absMotif").oninput = pucesAbs;
 function ouvrirAbs() {
   const a = abs(ui.jour); $("absMotif").value = a?.m || ""; $("absRetirer").hidden = !a; $("absErreur").hidden = true;
   $("absQuand").querySelectorAll("input").forEach(i => i.checked = a ? i.value === a.q : i.value === (blocs(ui.jour).length ? "am" : "jour"));
-  pucesAbs(); $("dAbs").showModal();
+  pucesAbs(); ouvrirFenetre($("dAbs"));
 }
 $("dAbs").firstElementChild.onsubmit = e => {
   e.preventDefault(); const m = txt($("absMotif").value, 40), q = $("absQuand").querySelector("input:checked")?.value || "", k = ui.jour;
@@ -356,7 +365,7 @@ function champsType(id, t) {
   z.replaceChildren(z.querySelector("legend"), el("div", { className: "type" }, "De", deb, "à", fin), el("label", { className: "coche" }, c, "Avec une pause"), l2);
 }
 $("ouvrirReglages").onclick = () => {
-  const p = etat.profil; $("rNom").value = p.nom; $("rEntreprise").value = p.entreprise; champsType("rType", p.type); remplirHebdo($("rHebdo"), p.hebdo); $("rErreur").hidden = true; $("dReg").showModal();
+  const p = etat.profil; $("rNom").value = p.nom; $("rEntreprise").value = p.entreprise; champsType("rType", p.type); remplirHebdo($("rHebdo"), p.hebdo); $("rErreur").hidden = true; ouvrirFenetre($("dReg"));
 };
 $("dReg").firstElementChild.onsubmit = e => {
   e.preventDefault(); const type = $("rType").lire(), nom = txt($("rNom").value, 60);
@@ -365,8 +374,8 @@ $("dReg").firstElementChild.onsubmit = e => {
 };
 document.querySelectorAll("[data-ferme]").forEach(b => b.onclick = () => anim.fermer(b.closest("dialog")));
 document.querySelectorAll("dialog").forEach(d => {
-  d.addEventListener("click", e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) anim.fermer(d); }); // toucher le fond = annuler
-  d.addEventListener("cancel", e => { e.preventDefault(); anim.fermer(d); }); // touche Échap, ou retour sur Android
+  d.addEventListener("click", e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) quitter(d); }); // toucher le fond
+  d.addEventListener("cancel", e => { e.preventDefault(); quitter(d); }); // touche Échap, ou retour sur Android
 });
 
 /* ---------- sauvegarde dans un fichier ---------- */

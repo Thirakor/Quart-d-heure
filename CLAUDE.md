@@ -43,7 +43,8 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - On ne passe jamais par-dessus des heures déjà prises, y compris la veille / le lendemain (`occupe`).
 - **Design « lumière de l'ancienne »**, choisi par l'utilisateur (22 déc. 2026) sur deux propositions : fond éclairé turquoise / bleu / violet, vrai noir la nuit, dégradés, une jauge par jour, barre du bas en pilule.
   Le premier look de la refonte (aplats pastel sur bleu marine, quadrillage de tableau, liens soulignés) a été jugé « dépassé », surtout en mode nuit. Toujours vérifier les deux modes.
-- Encres (`--g0` à `--g3`) : turquoise-bleu sans client, puis violet, rose, vert selon l'ordre d'arrivée des clients (`encres`). Orange hachuré : absence. Mode sombre automatique.
+- Encres (`--g0` à `--g6`) : turquoise-bleu sans client (jamais donné à un client), puis violet, rose, vert, ardoise, brun, fuchsia selon l'ordre d'arrivée des clients (`encres`) ; elles reviennent au septième.
+  Toucher le fond d'une fenêtre où l'on a changé quelque chose ne la ferme plus (`quitter`) : la saisie était perdue. Champs entourés d'un trait fin (`--contour`). Orange hachuré : absence. Mode sombre automatique.
 - PDF : `Feuille.dessiner()` rend une liste de rectangles, cadres, traits et textes ; le PDF et l'aperçu (SVG) viennent de cette même liste. Une page A4 pour la semaine, la suite si besoin,
   puis une page par jour (`pageJour`, la journée à gauche, la liste à droite). Choix à trois boutons dans « Ma semaine » : Les deux / Récap semaine / Détail des jours (`profil.pdf`, "tout" par défaut).
   Remplacé un temps par une case à cocher, **redemandé par l'utilisateur** : ne plus l'enlever.
