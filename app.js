@@ -109,6 +109,7 @@ function depuisV1(docs) {
 }
 
 const lire = (c) => { try { return JSON.parse(localStorage.getItem(c) || "null"); } catch { return null; } };
+const proteger = () => { navigator.storage?.persist?.().catch(() => {}); }; // demande au téléphone de ne pas effacer les heures pour faire de la place
 let etat = lire(CLE) ? nettoyer(lire(CLE)) : lire(CLE_V1) ? depuisV1(lire(CLE_V1)) : VIDE();
 function garder() {
   try { localStorage.setItem(CLE, JSON.stringify(etat)); return true; }
@@ -118,8 +119,8 @@ function garder() {
 // « Annuler » remet tout comme avant cette modification-là : dès qu'il y en a une autre, il s'en va (sinon, il l'effacerait aussi).
 function changer(f, annulable) {
   const avant = JSON.stringify(etat); f(); finAnnuler();
-  if (garder() && annulable) message(annulable, () => { etat = JSON.parse(avant); garder(); afficher(); });
-  afficher();
+  const ok = garder(); if (ok && annulable) message(annulable, () => { etat = JSON.parse(avant); garder(); afficher(); });
+  afficher(); return ok; // faux : mémoire pleine, le message le dit déjà, ne pas le recouvrir
 }
 function finAnnuler() { const m = $("message"); if (!m.lastElementChild.hidden) anim.cacher(m); }
 
@@ -267,7 +268,7 @@ function afficherSemaine() {
 for (const b of $("choixPdf").children) b.onclick = () => changer(() => { etat.profil.pdf = b.dataset.v; });
 $("prevu").onchange = e => changer(() => { const v = +e.target.value, l = lundi(ui.jour); if (v === etat.profil.hebdo) delete etat.prevu[l]; else etat.prevu[l] = v; });
 
-const sansAccent = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const sansAccent = s => Feuille.lettres(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
 function telecharger(f) {
   const u = URL.createObjectURL(f), a = el("a", { href: u, download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
 }
@@ -275,11 +276,19 @@ async function sortir(partager) {
   const k = ui.jour, l = lundi(k);
   if (!semaine(k).some(j => etat.jours[j])) return message("Rien à envoyer : cette semaine est vide.");
   let f;
-  try { f = new File([Feuille.pdf(donneesFeuille(k))], ["Heures", l.slice(0, 4), "semaine", numSemaine(k), sansAccent(etat.profil.nom), { semaine: "recap", jours: "detail" }[etat.profil.pdf]].filter(Boolean).join("-") + ".pdf", { type: "application/pdf" }); }
+  try { f = new File([Feuille.pdf(donneesFeuille(k))], ["Heures", plusJours(l, 3).slice(0, 4), "semaine", numSemaine(k), sansAccent(etat.profil.nom), { semaine: "recap", jours: "detail" }[etat.profil.pdf]].filter(Boolean).join("-") + ".pdf", { type: "application/pdf" }); }
   catch (e) { console.error(e); return message("Le PDF n'a pas pu être fait. Ferme l'appli, rouvre-la et réessaie."); }
-  const sig = empreinte(k), partage = partager && navigator.canShare?.({ files: [f] });
-  if (partage) { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name === "AbortError") return; telecharger(f); } } else telecharger(f);
-  changer(() => { etat.envois[l] = { le: aujourdhui(), sig }; }); anim.fait($(partager ? "envoyer" : "enregistrer"));
+  const sig = empreinte(k), peut = partager && navigator.canShare?.({ files: [f] }); let partage = peut;
+  if (peut) {
+    try { await navigator.share({ files: [f] }); } catch (e) {
+      if (e.name === "AbortError") return;
+      if (e.name === "InvalidStateError") return message("Le partage est déjà ouvert. S'il ne s'affiche pas, touche « Enregistrer »."); // double appui : rien n'est parti
+      partage = false; // refusé par le téléphone : le PDF est enregistré, et on dit de le joindre
+    }
+  }
+  if (!partage) telecharger(f);
+  if (!changer(() => { etat.envois[l] = { le: aujourdhui(), sig }; })) return;
+  anim.fait($(partager ? "envoyer" : "enregistrer"));
   if (!partage) message(partager ? "PDF enregistré : joins-le à ton message." : "PDF enregistré sur le téléphone");
 }
 $("envoyer").onclick = () => sortir(true);
@@ -370,7 +379,12 @@ $("ouvrirReglages").onclick = () => {
 $("dReg").firstElementChild.onsubmit = e => {
   e.preventDefault(); const type = $("rType").lire(), nom = txt($("rNom").value, 60);
   if (!type || !nom) { $("rErreur").textContent = nom ? $("rType").erreur() : "Indique ton nom : il est imprimé sur la feuille."; return anim.erreur($("rErreur"), $(nom ? "rType" : "rNom")); }
-  anim.fermer($("dReg")); changer(() => { etat.profil = { ...etat.profil, nom, entreprise: txt($("rEntreprise").value, 60), type, hebdo: +$("rHebdo").value }; }); message("Réglages enregistrés");
+  const hebdo = +$("rHebdo").value; anim.fermer($("dReg"));
+  if (changer(() => {
+    // les semaines déjà envoyées gardent les heures prévues du jour de l'envoi : sinon leurs heures sup changeraient après coup
+    if (hebdo !== etat.profil.hebdo) for (const l in etat.envois) etat.prevu[l] ??= etat.profil.hebdo;
+    etat.profil = { ...etat.profil, nom, entreprise: txt($("rEntreprise").value, 60), type, hebdo };
+  })) message("Réglages enregistrés");
 };
 document.querySelectorAll("[data-ferme]").forEach(b => b.onclick = () => anim.fermer(b.closest("dialog")));
 document.querySelectorAll("dialog").forEach(d => {
@@ -392,7 +406,7 @@ $("fichier").onchange = async e => {
   if (!n || (!n.profil && !Object.keys(n.jours).length)) return message("Ce fichier n'est pas une sauvegarde de Quart d'heure.");
   const nb = Object.keys(n.jours).length; anim.fermer($("dReg"));
   // les jours du fichier remplacent les mêmes jours ici ; les autres jours déjà saisis sont gardés
-  changer(() => { etat = nettoyer({ profil: n.profil || etat.profil, jours: { ...etat.jours, ...n.jours }, prevu: { ...etat.prevu, ...n.prevu }, envois: { ...etat.envois, ...n.envois }, encres: [...n.encres, ...etat.encres] }); }, nb + (nb > 1 ? " jours repris" : " jour repris"));
+  changer(() => { etat = nettoyer({ profil: n.profil || etat.profil, jours: { ...etat.jours, ...n.jours }, prevu: { ...etat.prevu, ...n.prevu }, envois: { ...etat.envois, ...n.envois }, encres: [...n.encres, ...etat.encres] }); }, nb + (nb > 1 ? " jours repris" : " jour repris")); proteger();
 };
 
 /* ---------- navigation et affichage ---------- */
@@ -436,12 +450,15 @@ dessinerAffiche(); $("aType").addEventListener("change", dessinerAffiche);
 $("formAccueil").onsubmit = e => {
   e.preventDefault(); const type = $("aType").lire(), nom = txt($("aNom").value, 60);
   if (!nom || !type) { anim.secouer($(nom ? "aType" : "aNom")); return message(nom ? $("aType").erreur() : "Indique ton nom : il est imprimé sur la feuille."); }
-  changer(() => { etat.profil = { nom, entreprise: "", type, hebdo: 0, pdf: "tout" }; }); scrollTo(0, 0); navigator.storage?.persist?.().catch(() => {});
+  changer(() => { etat.profil = { nom, entreprise: "", type, hebdo: 0, pdf: "tout" }; }); scrollTo(0, 0); proteger();
 };
 
 if (etat.profil && !lire(CLE)) garder(); // heures de la première version reprises ; l'original n'est pas effacé
 document.addEventListener("visibilitychange", () => { // rouverte un autre jour : on revient à aujourd'hui
-  if (!document.hidden && ui.vu !== aujourdhui()) { ui.vu = aujourdhui(); if (!document.querySelector("dialog[open]")) { ui.ecran = "jour"; aller(ui.vu); } }
+  if (document.hidden || ui.vu === aujourdhui()) return;
+  const d = document.querySelector("dialog[open]"); if (d && d.depart !== undefined && contenu(d) !== d.depart) return; // saisie commencée : on la laisse finir, sur son jour
+  if (d) anim.fermer(d); // fenêtre oubliée ouverte la veille : les heures d'aujourd'hui iraient sur hier
+  ui.vu = aujourdhui(); ui.ecran = "jour"; aller(ui.vu);
 });
 addEventListener("storage", e => { if (e.key === CLE && lire(CLE)) { etat = nettoyer(lire(CLE)); finAnnuler(); afficher(); } }); // ouverte deux fois : on reste d'accord
 if ("serviceWorker" in navigator && /^http/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});

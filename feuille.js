@@ -6,8 +6,10 @@ const Feuille = (() => {
   // un seul bleu, discret : la feuille doit rester sobre et s'imprimer en noir et blanc
   const NOIR = "#1a2145", GRIS = "#5d6782", BLEU = "#2347d8", PALE = "#eef3ff", BORD = "#d5dcea";
 
-  // La police du PDF ne connaît que les lettres d'Europe de l'Ouest : on remplace le reste.
-  const net = s => String(s ?? "").normalize("NFC").replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—−]/g, "-").replace(/…/g, "...")
+  // La police du PDF ne connaît que les lettres d'Europe de l'Ouest : ailleurs, on garde la lettre sans son signe (Nowiński : Nowinski).
+  const SEULES = { "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ı": "i", "ħ": "h", "Ħ": "H", "ŧ": "t", "Ŧ": "T", "ə": "e", "Ə": "E", "ŋ": "n", "Ŋ": "N", "ẞ": "SS" };
+  const lettres = s => String(s ?? "").normalize("NFC").replace(/[\u0100-\u024f\u0259\u1e00-\u1eff]/g, c => SEULES[c] || (c === "œ" || c === "Œ" ? c : c.normalize("NFD")[0]));
+  const net = s => lettres(s).replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—−]/g, "-").replace(/…/g, "...")
     .replace(/œ/g, "oe").replace(/Œ/g, "OE").replace(/€/g, "EUR").replace(/[\u00a0\u2000-\u200b\u202f]/g, " ")
     .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ").replace(/[^\u0020-\u00ff]/gu, "").replace(/ {2,}/g, " ").trim();
 
@@ -106,7 +108,8 @@ const Feuille = (() => {
         y += ht - 5; trait(x, y, D, y, "#edf0f5");
       }
       totalLigne("Total", j.total || "0h", x, y); y += 12;
-      if (j.absence && y + 14 <= LIM) { cadre(x, y, w, 13, null, BORD); titre("Absence", x + 3, y + 4.5); texte(couper(j.absence, w - 6, 9, true), x + 3, y + 10, 9, { g: 1 }); y += 17; }
+      if (j.absence && y + 14 > LIM) { page(nom + " (suite)", sous); y = 42; }
+      if (j.absence) { cadre(x, y, w, 13, null, BORD); titre("Absence", x + 3, y + 4.5); texte(couper(j.absence, w - 6, 9, true), x + 3, y + 10, 9, { g: 1 }); y += 17; }
       if (y + 26 <= LIM) { cadre(x, y, w, 26, null, BORD); titre("Remarques", x + 3, y + 4.5); }
     };
     if (d.pdf === "jours" && jours.length) pages.length = 0; // le détail des jours seul
@@ -143,5 +146,5 @@ const Feuille = (() => {
       return s;
     });
   }
-  return { dessiner, pdf, apercu };
+  return { dessiner, pdf, apercu, lettres };
 })();

@@ -66,6 +66,15 @@ logo, note de frais, récap OT, lecture de photo de fiche OT (Tesseract), format
 - Le total : le vrai texte est juste tout de suite ; les chiffres qui tournent sont un décor posé dessus, puis retiré.
 - iPhone : poser la courbe sur l'image de départ (`jouer`), pas sur l'animation entière, sinon Safari l'ignore.
 
+## Fiabilité (31 déc. 2026, `tests/fiabilite.spec.js`)
+- Heures prévues changées dans les réglages : les semaines **déjà envoyées** gardent l'ancienne valeur (`prevu`), sinon leurs heures sup changeaient après coup.
+- `changer()` rend faux si rien n'a pu être enregistré : ne pas afficher de message de réussite dans ce cas.
+- Partage refusé par le téléphone : le PDF est enregistré et on dit de le joindre. Deuxième appui pendant un partage : rien n'est marqué envoyé.
+- Fenêtre restée ouverte la veille : fermée au retour, sauf si une saisie est commencée.
+- PDF : lettres hors d'Europe de l'Ouest remplacées par la même sans signe (`Feuille.lettres`). Limite connue : un nom en arabe ou en cyrillique ne s'imprime pas.
+- Site en panne (erreur 5xx) : `sw.js` rend la copie gardée.
+- Fiche iPhone : « Partager » est derrière les trois points dans les Safari récents (vérifié sur support.apple.com).
+
 ## Ancien compteur de testeurs et avis (Supabase)
 - L'appli n'envoie plus rien (la page l'interdit : `connect-src 'self'`). Le schéma `quart_d_heure` (projet « Bases pannes Valtra ») et `supabase/avis.sql` existent toujours ; ne rien supprimer sans demander.
 
